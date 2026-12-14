@@ -781,6 +781,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .switch-setting input:checked + .switch { background: color-mix(in srgb, var(--accent) 26%, var(--surface-3)); border-color: var(--accent); }
 .switch-setting input:checked + .switch::after { transform: translateX(18px); background: var(--accent); }
 .switch-setting input:focus-visible + .switch { outline: 2px solid var(--accent); outline-offset: 2px; }
+.desktop-settings { display: flex; flex-direction: column; gap: 16px; }
 .sheet-note { margin: 0; color: var(--faint); font-size: 12px; line-height: 1.55; }
 .sheet-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 2px; }
 .sheet-actions .btn { min-width: 120px; }
