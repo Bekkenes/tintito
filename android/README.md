@@ -25,7 +25,7 @@ Needs JDK 17+ and the Android SDK (platform 36). From `android/`:
 
 The debug build installs next to a release build (`io.github.bekkenes.tintito.debug`).
 
-GitHub Actions (`.github/workflows/android.yml`) runs the tests and lint and builds both APKs on every push and pull request. Download them from the run's **tintito-apk** artifact. Pushing a tag like `v0.1.0` also attaches the APKs to a GitHub release.
+GitHub Actions (`.github/workflows/android.yml`) runs the tests and lint and builds both APKs on every push and pull request. Download them from the run's **tintito-apk** artifact, or on a phone from the **Android preview** pre-release, which CI refreshes with the latest debug APK from `main` and from pull requests in this repo. Pushing a tag like `v0.2.0` also attaches the APKs to a GitHub release.
 
 ## Signing your own release APK
 
@@ -54,7 +54,7 @@ CI then signs the release APK. Locally, set the same names as environment variab
 
 F-Droid builds the app from this repository's source and signs it. The repo is already set up for that: MIT licence, no proprietary dependencies, `dependenciesInfo` disabled, and store texts, icon, and screenshots under `fastlane/metadata/android/` at the repo root.
 
-1. Merge the Android work and push a `v0.1.0` tag.
+1. Merge the Android work and push a `v0.2.0` tag (`v0.1.0` is the earlier web release).
 2. Fork [fdroiddata](https://gitlab.com/fdroid/fdroiddata) on GitLab (needs a GitLab account).
 3. Copy `android/fdroid/io.github.bekkenes.tintito.yml` to `metadata/io.github.bekkenes.tintito.yml` in the fork and put the tag's commit hash in `commit:`.
 4. Optionally check it locally with `fdroid lint io.github.bekkenes.tintito` and `fdroid build -v -l io.github.bekkenes.tintito` (from `fdroidserver`).

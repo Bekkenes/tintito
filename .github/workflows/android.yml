@@ -82,6 +82,19 @@ jobs:
           name: reports
           path: android/app/build/reports/
 
+      - name: Publish the debug APK as the Android preview pre-release
+        if: >-
+          github.event_name == 'push' && github.ref == 'refs/heads/main' ||
+          github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SOURCE: ${{ github.event.pull_request.html_url || 'main' }}
+        run: |
+          gh release delete android-preview --yes --cleanup-tag >/dev/null 2>&1 || true
+          gh release create android-preview ../dist/*-debug.apk \
+            --prerelease --target "$SHA" --title "Android preview" \
+            --notes "Latest test build of the TinTito Android app, from $SOURCE (commit ${SHA:0:7}). Install the APK on your phone; it sits next to the F-Droid version as TinTito (debug)."
       - name: Attach APKs to the GitHub release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
