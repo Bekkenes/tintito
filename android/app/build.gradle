@@ -1,0 +1,77 @@
+plugins {
+  id 'com.android.application'
+}
+
+// Release signing is optional: CI signs when the keystore secrets are set,
+// and F-Droid builds the unsigned release and signs it with its own key.
+def keystorePath = System.getenv('TINTITO_KEYSTORE')
+def hasKeystore = keystorePath != null && file(keystorePath).exists()
+
+android {
+  namespace = 'io.github.bekkenes.tintito'
+  compileSdk = 36
+
+  defaultConfig {
+    applicationId = 'io.github.bekkenes.tintito'
+    minSdk = 24
+    targetSdk = 36
+    versionCode = 1
+    versionName = '0.2.0'
+  }
+
+  // The app shows the same web UI as the PWA: public/ is packed as-is.
+  sourceSets {
+    main {
+      assets.srcDirs = [rootProject.file('../public')]
+    }
+  }
+
+  signingConfigs {
+    if (hasKeystore) {
+      release {
+        storeFile = file(keystorePath)
+        storePassword = System.getenv('TINTITO_KEYSTORE_PASSWORD')
+        keyAlias = System.getenv('TINTITO_KEY_ALIAS')
+        keyPassword = System.getenv('TINTITO_KEY_PASSWORD')
+      }
+    }
+  }
+
+  buildTypes {
+    debug {
+      applicationIdSuffix = '.debug'
+      versionNameSuffix = '-debug'
+    }
+    release {
+      minifyEnabled = false
+      shrinkResources = false
+      vcsInfo.include = false
+      if (hasKeystore) signingConfig = signingConfigs.release
+    }
+  }
+
+  compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+  }
+
+  // F-Droid: no Google-encrypted dependency metadata blob in the APK.
+  dependenciesInfo {
+    includeInApk = false
+    includeInBundle = false
+  }
+
+  lint {
+    abortOnError = true
+    warningsAsErrors = false
+    disable += ['GradleDependency', 'OldTargetApi', 'AndroidGradlePluginVersion', 'NewerVersionAvailable']
+  }
+
+  testOptions {
+    unitTests.returnDefaultValues = true
+  }
+}
+
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+}
