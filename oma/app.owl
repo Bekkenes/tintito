@@ -2,7 +2,7 @@ app "tintito" {
   meta {
     owl: 8
     description: "A direct MUD client for the launcher's terminal: presets for Aardwolf, Alter Aeon and Discworld, or your own host, with telnet NAWS, UTF-8 and TLS. No TinTito server or account."
-    version: "1.3"
+    version: "1.4"
     license: "MIT"
     category: "games"
   }
@@ -63,6 +63,7 @@ BEL = chr(7)
 SAVE_CURSOR = ESC + "7"
 ERASE_INPUT = ESC + "8" + ESC + "[J"
 HISTORY_SIZE = 200
+QUIT_COMMANDS = ("/quit", "/q")
 
 
 def terminal_size():
@@ -299,6 +300,9 @@ class LineEditor:
             if o == CTRL_RIGHT_BRACKET:
                 return "".join(screen) + self.erase(), b"".join(sends), True
             if o in (CR, LF):
+                if not hidden and self.buf.strip().lower() in QUIT_COMMANDS:
+                    screen.append(self.erase())
+                    return "".join(screen), b"".join(sends), True
                 shown, line = self.commit(hidden)
                 screen.append(shown)
                 sends.append(line)
@@ -502,7 +506,7 @@ if __name__ == "__main__":
           }
         }
         Text {
-          text: "Tap the terminal to type; Enter sends the line and ↑/↓ recall earlier commands. Password prompts hide what you type. Ctrl-] disconnects. Back returns here. TLS works with a valid certificate."
+          text: "Tap the terminal to type; Enter sends the line and ↑/↓ recall earlier commands. Password prompts hide what you type. Type /quit (or Ctrl-]) to disconnect. Back returns here. TLS works with a valid certificate."
           style: small
           color: muted
           maxLines: 4

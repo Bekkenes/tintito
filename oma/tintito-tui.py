@@ -35,6 +35,7 @@ BEL = chr(7)
 SAVE_CURSOR = ESC + "7"
 ERASE_INPUT = ESC + "8" + ESC + "[J"
 HISTORY_SIZE = 200
+QUIT_COMMANDS = ("/quit", "/q")
 
 
 def terminal_size():
@@ -271,6 +272,9 @@ class LineEditor:
             if o == CTRL_RIGHT_BRACKET:
                 return "".join(screen) + self.erase(), b"".join(sends), True
             if o in (CR, LF):
+                if not hidden and self.buf.strip().lower() in QUIT_COMMANDS:
+                    screen.append(self.erase())
+                    return "".join(screen), b"".join(sends), True
                 shown, line = self.commit(hidden)
                 screen.append(shown)
                 sends.append(line)

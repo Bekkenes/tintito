@@ -90,6 +90,16 @@ class LineEditorTest(unittest.TestCase):
         self.assertTrue(quit)
         self.assertEqual(screen, ESC + "8" + ESC + "[J")
 
+    def test_slash_quit_disconnects_without_sending(self):
+        _, sent, quit = self.ed.feed(b"look\r/quit\r", False)
+        self.assertTrue(quit)
+        self.assertEqual(sent, b"look\r\n")
+
+    def test_slash_quit_is_sent_while_hidden(self):
+        _, sent, quit = self.ed.feed(b"/quit\r", True)
+        self.assertFalse(quit)
+        self.assertEqual(sent, b"/quit\r\n")
+
     def test_mud_output_moves_the_input_line(self):
         self.ed.feed(b"say hi", False)
         out = self.ed.around(b"Bob arrives.\r\n> ", False)

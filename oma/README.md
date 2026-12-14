@@ -26,7 +26,7 @@ whole line on Enter, like other MUD clients: Backspace, `Ctrl-U` (clear the
 line), `Ctrl-W` (delete a word) and `Ctrl-C` (clear the line) work, and ↑/↓
 browse the last 200 commands. When the MUD turns on server echo (`WILL ECHO`,
 usually a password prompt) the input is hidden and kept out of the history.
-`Ctrl-]` disconnects, and the title-bar back chevron returns to the setup
+Typing `/quit` (or `/q`) on its own line, or `Ctrl-]`, disconnects without sending anything to the MUD, and the title-bar back chevron returns to the setup
 screen. Packages: `python`.
 
 Tests for the client's line editor:
