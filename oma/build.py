@@ -11,7 +11,6 @@ template = (here / 'app.template.owl').read_text()
 assert '"""' not in client, 'client has an OWL terminator'
 assert '${' not in client, 'client has OWL interpolation'
 assert '\\' not in client, 'client has backslashes that OWL may rewrite'
-assert 'TINTITO_OMA_PY' not in client, 'client collides with the heredoc delimiter'
 assert '__CLIENT__' in template and '__ICON__' in template
 
 app = template.replace('__CLIENT__', client.rstrip('\n')).replace('__ICON__', icon)

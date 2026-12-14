@@ -2,7 +2,7 @@ app "tintito" {
   meta {
     owl: 8
     description: "A direct MUD client for the launcher's terminal: presets for Aardwolf, Alter Aeon and Discworld, or your own host, with telnet NAWS, UTF-8 and TLS. No TinTito server or account."
-    version: "1.1"
+    version: "1.2"
     license: "MIT"
     category: "games"
   }
@@ -23,13 +23,12 @@ app "tintito" {
     ["Discworld", "discworld.starturtle.net", "4242", false]
   ]
 
-  let command = """set -e
-d="$HOME/.cache/omalauncher/tintito"
-mkdir -p "$d"
-cat > "$d/tintito-tui.py" <<'TINTITO_OMA_PY'
+  // The client rides along as one shell word: a triple-quoted string is not interpolated,
+  // and a command with a heredoc can't take values, so sh() passes it to python -c.
+  let client = """
 __CLIENT__
-TINTITO_OMA_PY
-exec python3 "$d/tintito-tui.py" ${sh(host)} ${sh(port)} ${tls ? 1 : 0}"""
+"""
+  let command = "python3 -c ${sh(client)} ${sh(host)} ${sh(port)} ${tls ? 1 : 0}; printf '%s' 'Press Enter to close. '; read -r _"
 
   title: running ? "TinTito - ${host}" : "TinTito"
   back: running
