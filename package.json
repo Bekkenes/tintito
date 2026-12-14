@@ -9,6 +9,7 @@
     "dev": "ALLOW_PRIVATE=1 bun server/server.js",
     "demo": "bun tools/demo-mud.js",
     "test": "bun test",
+    "test:oma": "python3 -m unittest discover -s test -p '*_test.py'",
     "check": "bun check",
     "icons": "python3 tools/logo.py",
     "ui-smoke": "bun tools/ui-smoke.js"

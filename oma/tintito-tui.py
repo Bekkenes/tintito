@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # TinTito terminal client for Omalauncher. Direct telnet or TLS; no bridge.
-import os, sys, socket, ssl, select, signal, termios, tty
+import codecs, os, sys, socket, ssl, select, signal, termios, tty
 
 IAC = 255
 DONT = 254
@@ -22,10 +22,19 @@ CHARSET_REJECTED = 3
 
 CR = 13
 LF = 10
+BS = 8
+DEL = 127
+CTRL_C = 3
+CTRL_U = 21
+CTRL_W = 23
 CTRL_RIGHT_BRACKET = 29
 CRLF = bytes([13, 10])
+NEWLINE = chr(13) + chr(10)
 ESC = chr(27)
 BEL = chr(7)
+SAVE_CURSOR = ESC + "7"
+ERASE_INPUT = ESC + "8" + ESC + "[J"
+HISTORY_SIZE = 200
 
 
 def terminal_size():
@@ -150,6 +159,141 @@ class Telnet:
         return bytes(out)
 
 
+def escape_iac(data):
+    return data.replace(bytes([IAC]), bytes([IAC, IAC]))
+
+
+def split_tail(data):
+    # Hold back an unfinished escape sequence or UTF-8 character at the end of
+    # a chunk, so the input line is never drawn in the middle of one.
+    i = data.rfind(27)
+    if i >= 0 and len(data) - i <= 256:
+        tail = data[i + 1:]
+        if not tail:
+            return data[:i], data[i:]
+        if tail[0] == 91 and not any(64 <= b <= 126 for b in tail[1:]):
+            return data[:i], data[i:]
+        if tail[0] == 93 and BEL.encode() not in tail and len(tail) < 256:
+            return data[:i], data[i:]
+    k = len(data) - 1
+    while k >= 0 and len(data) - k < 4 and (data[k] & 0xC0) == 0x80:
+        k -= 1
+    if k >= 0 and data[k] >= 0xC0:
+        lead = data[k]
+        need = 2 if lead < 0xE0 else 3 if lead < 0xF0 else 4
+        if len(data) - k < need:
+            return data[:k], data[k:]
+    return data, b""
+
+
+class LineEditor:
+    # Local line editing: the MUD gets whole lines, the user sees what they
+    # type. The input is drawn after the MUD's output (usually its prompt) and
+    # erased and redrawn around every chunk the MUD sends.
+
+    def __init__(self):
+        self.buf = ""
+        self.history = []
+        self.hist_pos = 0
+        self.draft = ""
+        self.drawn = False
+        self.after_cr = False
+        self.esc = 0
+        self.seq = ""
+        self.decoder = codecs.getincrementaldecoder("utf-8")("replace")
+
+    def erase(self):
+        if not self.drawn:
+            return ""
+        self.drawn = False
+        return ERASE_INPUT
+
+    def draw(self, hidden):
+        if hidden or not self.buf:
+            return ""
+        self.drawn = True
+        return SAVE_CURSOR + self.buf
+
+    def commit(self, hidden):
+        line = self.buf
+        screen = self.erase()
+        if not hidden:
+            screen += line + NEWLINE
+            if line and (not self.history or self.history[-1] != line):
+                self.history.append(line)
+                del self.history[:-HISTORY_SIZE]
+        self.buf = ""
+        self.draft = ""
+        self.hist_pos = len(self.history)
+        return screen, escape_iac(line.encode("utf-8")) + CRLF
+
+    def browse(self, key):
+        if key == "A" and self.hist_pos > 0:
+            if self.hist_pos == len(self.history):
+                self.draft = self.buf
+            self.hist_pos -= 1
+            self.buf = self.history[self.hist_pos]
+        elif key == "B" and self.hist_pos < len(self.history):
+            self.hist_pos += 1
+            if self.hist_pos == len(self.history):
+                self.buf = self.draft
+            else:
+                self.buf = self.history[self.hist_pos]
+
+    def feed(self, data, hidden):
+        # Returns (text for the screen, bytes for the MUD, quit).
+        screen = []
+        sends = []
+        before = self.buf
+        for ch in self.decoder.decode(data):
+            o = ord(ch)
+            if self.esc == 1:
+                self.esc = 2 if ch in "[O" else 0
+                self.seq = ""
+                continue
+            if self.esc == 2:
+                if 64 <= o <= 126:
+                    self.esc = 0
+                    if not hidden:
+                        self.browse(ch)
+                elif len(self.seq) < 16:
+                    self.seq += ch
+                else:
+                    self.esc = 0
+                continue
+            if o == 27:
+                self.esc = 1
+                continue
+            if o == LF and self.after_cr:
+                self.after_cr = False
+                continue
+            self.after_cr = o == CR
+            if o == CTRL_RIGHT_BRACKET:
+                return "".join(screen) + self.erase(), b"".join(sends), True
+            if o in (CR, LF):
+                shown, line = self.commit(hidden)
+                screen.append(shown)
+                sends.append(line)
+                before = ""
+            elif o in (BS, DEL):
+                self.buf = self.buf[:-1]
+            elif o in (CTRL_C, CTRL_U):
+                self.buf = ""
+            elif o == CTRL_W:
+                self.buf = self.buf.rstrip(" ")
+                self.buf = self.buf[:self.buf.rfind(" ") + 1]
+            elif o >= 32:
+                self.buf += ch
+        if self.buf != before or not self.drawn:
+            screen.append(self.erase())
+            screen.append(self.draw(hidden))
+        return "".join(screen), b"".join(sends), False
+
+    def around(self, output, hidden):
+        # Put MUD output on screen without mixing it into the input line.
+        return self.erase().encode() + output + self.draw(hidden).encode()
+
+
 def run(host, port, tls):
     try:
         sock = socket.create_connection((host, port), timeout=20)
@@ -176,16 +320,23 @@ def run(host, port, tls):
         signal.signal(signal.SIGWINCH, on_winch)
         sys.stdout.buffer.write((ESC + "]0;TinTito" + BEL).encode())
         sys.stdout.buffer.flush()
-        skip_lf = False
+        editor = LineEditor()
+        pending = b""
+        out = sys.stdout.buffer
         while True:
             if resized[0]:
                 resized[0] = False
                 if telnet.naws:
                     telnet.send_naws()
+            hidden = bool(telnet.remote.get(ECHO))
             try:
-                ready, _, _ = select.select([sock, fd], [], [], 1.0)
+                ready, _, _ = select.select([sock, fd], [], [], 0.05 if pending else 1.0)
             except InterruptedError:
                 continue
+            if pending and sock not in ready:
+                out.write(editor.around(pending, hidden))
+                out.flush()
+                pending = b""
             if fd in ready:
                 try:
                     data = os.read(fd, 4096)
@@ -193,26 +344,17 @@ def run(host, port, tls):
                     data = b""
                 if not data:
                     break
-                if CTRL_RIGHT_BRACKET in data:
-                    break
-                outgoing = bytearray()
-                for b in data:
-                    if b == CR:
-                        outgoing.extend(CRLF)
-                        skip_lf = True
-                    elif b == LF:
-                        if skip_lf:
-                            skip_lf = False
-                        else:
-                            outgoing.append(LF)
-                    else:
-                        skip_lf = False
-                        outgoing.append(b)
+                screen, outgoing, quit = editor.feed(data, hidden)
+                if screen:
+                    out.write(screen.encode())
+                    out.flush()
                 if outgoing:
                     try:
-                        sock.sendall(bytes(outgoing))
+                        sock.sendall(outgoing)
                     except OSError:
                         break
+                if quit:
+                    break
             if sock in ready:
                 try:
                     data = sock.recv(65536)
@@ -220,10 +362,10 @@ def run(host, port, tls):
                     data = b""
                 if not data:
                     break
-                clean = telnet.feed(data)
-                if clean:
-                    sys.stdout.buffer.write(clean)
-                    sys.stdout.buffer.flush()
+                ready_out, pending = split_tail(pending + telnet.feed(data))
+                if ready_out:
+                    out.write(editor.around(ready_out, bool(telnet.remote.get(ECHO))))
+                    out.flush()
     except KeyboardInterrupt:
         pass
     finally:

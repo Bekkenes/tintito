@@ -104,6 +104,7 @@ const HELP = [
   `${GOLD}who${RESET}       see who is about`,
   `${GOLD}colors${RESET}    show off the terminal's palette`,
   `${GOLD}clear${RESET}     wipe the screen`,
+  `${GOLD}password${RESET}  practise a hidden password prompt`,
   `${GOLD}quit${RESET}      leave the kennel`,
 ];
 
@@ -112,6 +113,13 @@ function prompt() {
 }
 
 function handleCommand(cmd, socket, state) {
+  if (state.awaitPassword) {
+    // The server echoes while a password is typed, so clients hide the input.
+    state.awaitPassword = false;
+    socket.write(new Uint8Array([IAC, WONT, OPT.ECHO]));
+    socket.write(enc.encode(`\r\nTito pretends not to look. That was ${[...cmd].length} letters.${prompt()}`));
+    return;
+  }
   const c = cmd.trim().toLowerCase().replace(/[^\x20-\x7e]/g, '');
   socket.write(enc.encode(`\r\n${DIM}>${RESET} ${c}`));
   if (!c) { socket.write(enc.encode(prompt())); return; }
@@ -149,6 +157,10 @@ function handleCommand(cmd, socket, state) {
     }
     out += `\r\n${DIM}256 colours, plus truecolor for the mascot above.${RESET}`;
     socket.write(enc.encode(out + prompt()));
+  } else if (c === 'password') {
+    state.awaitPassword = true;
+    socket.write(new Uint8Array([IAC, WILL, OPT.ECHO]));
+    socket.write(enc.encode('\r\nWhisper the password: '));
   } else if (c === 'clear') {
     socket.write(enc.encode('\x1b[2J\x1b[H' + prompt()));
   } else if (c === 'quit' || c === 'exit') {
@@ -160,12 +172,12 @@ function handleCommand(cmd, socket, state) {
 }
 
 function attach(socket) {
-  const state = { cols: 80, rows: 24, line: [], iac: false, skipOpt: false, sb: false, sbOpt: 0, sbBuf: [], lastCR: false };
+  const state = { cols: 80, rows: 24, line: [], iac: false, skipOpt: false, sb: false, sbOpt: 0, sbBuf: [], lastCR: false, awaitPassword: false };
   const send = (text) => { try { socket.write(enc.encode(text)); } catch {} };
   const sendBytes = (bytes) => { try { socket.write(new Uint8Array(bytes)); } catch {} };
 
+  // No WILL ECHO here: this server never echoes keystrokes, so clients must.
   sendBytes([
-    IAC, WILL, OPT.ECHO,
     IAC, WILL, OPT.SGA,
     IAC, DO, OPT.NAWS,
     IAC, DO, OPT.TTYPE,
