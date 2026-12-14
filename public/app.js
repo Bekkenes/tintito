@@ -2,6 +2,7 @@ import {
   Terminal, cellsToRuns, CP437, DEFAULT_STYLE,
   BOLD, DIM, ITALIC, UNDERLINE, BLINK, INVERSE, HIDDEN, STRIKE,
 } from './terminal.js';
+import { openTransport, isNative, TransportState } from './transport.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -224,7 +225,7 @@ async function layoutTerminal(force = false) {
       state.lastClientHeight = els.viewport.clientHeight;
       updateJump();
     });
-    if (state.connected && state.ws?.readyState === WebSocket.OPEN) {
+    if (state.connected && state.ws?.readyState === TransportState.OPEN) {
       sendJson({ type: 'resize', cols, rows });
     }
   } else {
@@ -590,23 +591,20 @@ async function connect(profile) {
   render(true);
   scrollToBottom();
 
-  const url = new URL('/ws', location.href);
-  url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  url.searchParams.set('host', profile.host);
-  url.searchParams.set('port', String(profile.port));
-  url.searchParams.set('tls', profile.tls ? '1' : '0');
-  url.searchParams.set('cols', String(state.term.cols));
-  url.searchParams.set('rows', String(state.term.rows));
-  url.searchParams.set('charset', prefs.encoding);
-
   let ws;
   try {
-    ws = new WebSocket(url);
+    ws = openTransport({
+      host: profile.host,
+      port: profile.port,
+      tls: profile.tls,
+      cols: state.term.cols,
+      rows: state.term.rows,
+      charset: prefs.encoding,
+    });
   } catch {
     connectionFailed('Could not open the connection.');
     return;
   }
-  ws.binaryType = 'arraybuffer';
   state.ws = ws;
 
   ws.addEventListener('open', () => {
@@ -623,7 +621,7 @@ async function connect(profile) {
   });
   ws.addEventListener('error', () => {
     if (state.ws !== ws) return;
-    connectionFailed('The TinTito bridge could not be reached.');
+    connectionFailed(isNative ? 'The connection failed.' : 'The TinTito bridge could not be reached.');
   });
   ws.addEventListener('close', (event) => {
     if (state.ws !== ws) return;
@@ -702,7 +700,7 @@ function closeSocket(intentional) {
 }
 
 function sendJson(obj) {
-  if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return false;
+  if (!state.ws || state.ws.readyState !== TransportState.OPEN) return false;
   try {
     state.ws.send(JSON.stringify(obj));
     return true;
@@ -877,6 +875,12 @@ function openSettings() {
 // ---------------- install / service worker ----------------
 
 function setupInstall() {
+  if (isNative) {
+    els.installBtn.hidden = true;
+    const text = $('#fineprintText');
+    if (text) text.textContent = 'Account-free. TinTito connects straight from this device to the MUD; nothing is logged or sent anywhere else.';
+    return;
+  }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
@@ -896,6 +900,7 @@ function setupInstall() {
 }
 
 function registerServiceWorker() {
+  if (isNative) return; // the app ships its files; no offline cache needed
   if (!('serviceWorker' in navigator)) return;
   if (location.protocol === 'file:') return;
   navigator.serviceWorker.register('/sw.js').catch(() => {});
