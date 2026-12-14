@@ -34,6 +34,11 @@ jobs:
           desktop-file-validate linux/data/io.github.bekkenes.tintito.desktop
           appstreamcli validate --no-net linux/data/io.github.bekkenes.tintito.metainfo.xml
 
+      # Ubuntu 24.04 blocks unprivileged user namespaces with AppArmor, which
+      # WebKitGTK's bubblewrap sandbox needs. Arch and most desktops allow them.
+      - name: Allow the WebKit sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Smoke run against the demo MUD
         env:
           GTK_A11Y: none
