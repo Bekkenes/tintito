@@ -130,7 +130,10 @@ public final class MainActivity extends Activity {
     }
   }
 
+  // Only used below API 33; newer versions get handleBack() through the
+  // OnBackInvokedDispatcher callback registered in onCreate().
   @Override
+  @SuppressLint("GestureBackNavigation")
   @SuppressWarnings("deprecation")
   public void onBackPressed() {
     handleBack();
