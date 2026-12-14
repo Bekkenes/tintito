@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">TinTito</string>
+  <string name="channel_connection">MUD connection</string>
+  <string name="channel_connection_description">Shown while TinTito keeps a MUD connection open.</string>
+  <string name="notification_title">TinTito is connected</string>
+  <string name="notification_text">Playing on %1$s</string>
+</resources>

@@ -1,0 +1,29 @@
+# Draft for the F-Droid data repo (https://gitlab.com/fdroid/fdroiddata).
+# Copy to metadata/io.github.bekkenes.tintito.yml in your fork and open a
+# merge request. Fill in the commit hash of the v0.1.0 tag first.
+Categories:
+  - Games
+  - Internet
+License: MIT
+AuthorName: Bekkenes
+SourceCode: https://github.com/Bekkenes/tintito
+IssueTracker: https://github.com/Bekkenes/tintito/issues
+Changelog: https://github.com/Bekkenes/tintito/releases
+
+AutoName: TinTito
+
+RepoType: git
+Repo: https://github.com/Bekkenes/tintito.git
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1
+    commit: <commit hash of tag v0.1.0>
+    subdir: android/app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.1.0
+CurrentVersionCode: 1
