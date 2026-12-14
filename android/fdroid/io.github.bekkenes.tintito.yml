@@ -2,8 +2,8 @@
 # Copy to metadata/io.github.bekkenes.tintito.yml in your fork and open a
 # merge request. Fill in the commit hash of the v0.2.0 tag first.
 Categories:
-  - Games
   - Internet
+  - Role-Playing Game
 License: MIT
 AuthorName: Bekkenes
 SourceCode: https://github.com/Bekkenes/tintito
