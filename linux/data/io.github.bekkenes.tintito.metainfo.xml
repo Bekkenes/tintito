@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.bekkenes.tintito</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>TinTito</name>
+  <summary>A MUD client with a proper ANSI terminal</summary>
+  <description>
+    <p>TinTito is a MUD client with a real ANSI terminal: 16, 256 and truecolor, box drawing, scroll regions and an alternate screen, so text art stays aligned. It connects straight to the MUD over telnet or TLS, with no account and nothing sent anywhere else.</p>
+    <p>On the desktop it sits in the tray, can start when you log in, and can follow the colours of your Omarchy theme. It is the same app as TinTito for Android and the web.</p>
+  </description>
+  <launchable type="desktop-id">io.github.bekkenes.tintito.desktop</launchable>
+  <url type="homepage">https://github.com/Bekkenes/tintito</url>
+  <url type="bugtracker">https://github.com/Bekkenes/tintito/issues</url>
+  <developer id="io.github.bekkenes">
+    <name>Bekkenes</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <categories>
+    <category>Game</category>
+    <category>RolePlaying</category>
+  </categories>
+  <keywords>
+    <keyword>mud</keyword>
+    <keyword>telnet</keyword>
+  </keywords>
+  <releases>
+    <release version="0.3.0" date="2026-12-14">
+      <description>
+        <p>First Linux release: direct telnet/TLS, a tray icon, start at login, and an Omarchy theme.</p>
+      </description>
+    </release>
+  </releases>
+</component>

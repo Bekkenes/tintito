@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=TinTito
+GenericName=MUD Client
+Comment=Play MUDs in a real ANSI terminal
+Exec=tintito
+Icon=io.github.bekkenes.tintito
+Terminal=false
+Categories=Game;RolePlaying;
+Keywords=mud;telnet;mush;moo;text;adventure;roguelike;
+StartupNotify=true
+StartupWMClass=io.github.bekkenes.tintito
+SingleMainWindow=true
+Actions=hidden;
+
+[Desktop Action hidden]
+Name=Start in the tray
+Exec=tintito --hidden
