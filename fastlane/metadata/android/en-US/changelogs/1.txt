@@ -1,0 +1,1 @@
+First Android release: TinTito connects to MUDs directly over telnet or TLS, no bridge server needed. Same terminal and themes as the web app, plus a background connection with a notification.

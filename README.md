@@ -27,7 +27,10 @@ bridge for raw telnet. Named for **Tito**, the Yorkie knight, with a nod to
 - Optional **demo world** with truecolor half-block mascot art and a few
   commands.
 
-Browsers cannot open raw TCP sockets, so TinTito has two pieces:
+There is also a **native Android app** (`android/`) that uses the same UI and
+connects to MUDs directly, without the bridge. See [Android app](#android-app).
+
+Browsers cannot open raw TCP sockets, so the web version has two pieces:
 
 ```text
 phone / browser  ──WebSocket──▶  Bun bridge  ──TCP/TLS──▶  MUD
@@ -127,6 +130,19 @@ Environment variables: `PORT` (3000), `HOST` (`0.0.0.0`), `ALLOW_PRIVATE`
 - Charset decoding happens in the browser; switch it in Settings if a legacy
   MUD's CP437 art looks garbled.
 
+## Android app
+
+`android/` is a small native app (plain Java, no AndroidX or Google
+libraries) that shows the `public/` UI in a WebView and opens telnet/TLS
+connections itself, so no bridge is needed. It stays connected in the
+background with a quiet notification. It is built for F-Droid: MIT, no
+proprietary dependencies, and store texts and screenshots under
+`fastlane/metadata/android/`.
+
+GitHub Actions builds the APKs on every push; grab them from the run's
+**tintito-apk** artifact, or from a GitHub release for `v*` tags. Building,
+signing, and the F-Droid submission steps are in `android/README.md`.
+
 ## Omalauncher app
 
 `oma/` is an **additional** install path for [Omalauncher](https://github.com/SimonSchubert/omalauncher),
@@ -141,16 +157,14 @@ as [PR #263](https://github.com/SimonSchubert/omarchy-widgets/pull/263).
 
 ## Store packaging
 
-TinTito is an installable PWA, not a native app checked into this repo, and
-publishing to an app store needs accounts and signing material that are not
+Publishing to an app store needs accounts and signing material that are not
 part of the source:
 
-- **Google Play**: host this bridge on a stable HTTPS URL, then wrap the PWA as
-  a Trusted Web Activity with
-  [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) or
-  [PWABuilder](https://www.pwabuilder.com/). Upload the signed AAB through a
-  Google Play Console account. The TWA needs Digital Asset Links at
-  `/.well-known/assetlinks.json` for that URL and signing key.
+- **F-Droid**: see `android/README.md`. F-Droid builds and signs the app from
+  this repo.
+- **Google Play**: the same `android/` app can be uploaded as a signed AAB
+  (`./gradlew bundleRelease`) through a Google Play Console account. The
+  foreground service type `specialUse` needs a short justification there.
 - **Apple App Store**: requires a WKWebView/Capacitor wrapper built with Xcode
   on macOS and an Apple Developer account. On iPhone today, Safari's
   **Share → Add to Home Screen** installs the PWA without the store.
@@ -189,12 +203,15 @@ and rotates to landscape.
 ### Layout
 
 ```text
-public/          PWA: index.html, app.js, terminal.js, style.css, fonts, icons, sw.js
+public/          PWA: index.html, app.js, terminal.js, transport.js, style.css, fonts, icons, sw.js
+android/         Native Android app (WebView UI + direct telnet/TLS in Java)
+fastlane/        F-Droid store texts, icon, screenshots
 server/server.js Bun HTTP/WebSocket bridge + static server
 server/telnet.js Telnet filter (NAWS/TTYPE/CHARSET/ECHO/SGA)
 tools/logo.py    Pixel mascot -> SVG, PNG icons, demo grid
 tools/demo-mud.js Demo MUD with truecolor half-block art
 tools/ui-smoke.js Playwright smoke test
+tools/android_icons.py Android launcher/notification icons from the mascot
 test/            Unit and integration tests
 assets/          Source mascot, screenshots
 ```

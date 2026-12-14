@@ -1,0 +1,22 @@
+<p>TinTito is a phone-friendly client for MUDs, the classic text-based online games. It connects straight from your phone to any telnet MUD, with or without TLS. There is no account, no server in between, no ads, and no tracking.</p>
+
+<p><b>A proper terminal, not a text log</b></p>
+<ul>
+<li>16, 256, and 24-bit truecolor ANSI, cursor addressing, scroll regions, and the alternate screen</li>
+<li>Box drawing and DEC graphics stay aligned with JetBrains Mono or IBM Plex Mono</li>
+<li>2,000 lines of scrollback that re-wrap when you rotate or unfold your phone</li>
+<li>UTF-8, CP437, and Windows-1252 for old ANSI art</li>
+</ul>
+
+<p><b>Made for phones</b></p>
+<ul>
+<li>Big send button, command history, and a jump-to-bottom pill</li>
+<li>Presets for Aardwolf, Alter Aeon, and Discworld, or any host and port</li>
+<li>Two themes: Midnight kennel and Parchment</li>
+<li>Stays connected in the background, with a quiet notification while you play</li>
+</ul>
+
+<p><b>Telnet done right</b></p>
+<p>TinTito answers NAWS (window size), TTYPE, CHARSET, ECHO, and SGA, and politely declines compression and out-of-band protocols so servers send plain text. TLS connections check the server certificate.</p>
+
+<p>Named for Tito, the Yorkie knight, with a nod to TinTin++.</p>
