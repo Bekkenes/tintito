@@ -2,7 +2,7 @@ import {
   Terminal, cellsToRuns, CP437, DEFAULT_STYLE,
   BOLD, DIM, ITALIC, UNDERLINE, BLINK, INVERSE, HIDDEN, STRIKE,
 } from './terminal.js';
-import { openTransport, isNative, TransportState } from './transport.js';
+import { openTransport, isNative, nativeDesktop, TransportState } from './transport.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -59,6 +59,10 @@ const els = {
   themeSelect: $('#themeSelect'),
   encodingSelect: $('#encodingSelect'),
   bellToggle: $('#bellToggle'),
+  desktopSettings: $('#desktopSettings'),
+  autostartToggle: $('#autostartToggle'),
+  autostartHiddenToggle: $('#autostartHiddenToggle'),
+  trayNote: $('#trayNote'),
   resetSettings: $('#resetSettings'),
   toast: $('#toast'),
 };
@@ -97,6 +101,7 @@ let deferredPrompt = null;
 // ---------------- boot ----------------
 
 async function init() {
+  setupDesktop();
   applyPrefs();
   bindEvents();
   setupBell();
@@ -148,8 +153,72 @@ function fillFromUrl() {
 
 // ---------------- preferences / layout ----------------
 
+// ---------------- desktop shell (Linux app) ----------------
+
+// The desktop theme (Omarchy today) arrives as CSS variables and becomes a
+// third theme, "desktop", that follows the desktop when it changes.
+function applyDesktop() {
+  const desktop = nativeDesktop();
+  const theme = desktop?.theme;
+  let opt = els.themeSelect.querySelector('option[value="desktop"]');
+  let style = document.getElementById('desktopTheme');
+  if (theme?.vars) {
+    if (!opt) {
+      opt = new Option('', 'desktop');
+      els.themeSelect.add(opt, 0);
+    }
+    opt.textContent = theme.name ? `Desktop (${theme.name})` : 'Desktop';
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'desktopTheme';
+      document.head.append(style);
+    }
+    const body = Object.entries(theme.vars)
+      .filter(([k, v]) => /^--[a-z0-9-]+$/.test(k) && /^[#(),.\w\s%-]+$/.test(String(v)))
+      .map(([k, v]) => `  ${k}: ${v};`)
+      .join('\n');
+    style.textContent = `[data-theme="desktop"] {\n  color-scheme: ${theme.mode === 'light' ? 'light' : 'dark'};\n${body}\n}`;
+  } else {
+    opt?.remove();
+    style?.remove();
+  }
+
+  const autostart = desktop?.autostart;
+  els.desktopSettings.hidden = !autostart;
+  if (autostart) {
+    els.autostartToggle.checked = !!autostart.enabled;
+    els.autostartHiddenToggle.checked = !!autostart.hidden;
+    els.autostartHiddenToggle.disabled = !autostart.enabled;
+    els.trayNote.textContent = desktop.tray
+      ? 'Closing the window keeps TinTito and your connection running in the tray. Quit from the tray menu.'
+      : 'No tray was found, so TinTito starts with its window open and quits when you close it.';
+  }
+}
+
+function setupDesktop() {
+  if (!nativeDesktop()) return;
+  const save = () => {
+    nativeDesktop()?.setAutostart?.(els.autostartToggle.checked, els.autostartHiddenToggle.checked);
+  };
+  els.autostartToggle.addEventListener('change', () => {
+    els.autostartHiddenToggle.disabled = !els.autostartToggle.checked;
+    save();
+  });
+  els.autostartHiddenToggle.addEventListener('change', save);
+  window.addEventListener('tintito-desktop', () => {
+    applyDesktop();
+    applyPrefs();
+  });
+  applyDesktop();
+}
+
+function currentTheme() {
+  if (prefs.theme === 'desktop' && !nativeDesktop()?.theme) return DEFAULTS.theme;
+  return prefs.theme;
+}
+
 function applyPrefs() {
-  document.documentElement.dataset.theme = prefs.theme;
+  document.documentElement.dataset.theme = currentTheme();
   document.documentElement.style.setProperty('--term-size', `${prefs.size}px`);
   document.documentElement.style.setProperty('--term-font', FONTS[prefs.font]?.stack || FONTS.jetbrains.stack);
   els.fontQuick.value = prefs.font;
@@ -162,12 +231,15 @@ function applyPrefs() {
   els.fontSelect.value = prefs.font;
   els.sizeRange.value = String(prefs.size);
   els.sizeOutput.textContent = `${prefs.size}px`;
-  els.themeSelect.value = prefs.theme;
+  els.themeSelect.value = currentTheme();
   els.encodingSelect.value = prefs.encoding;
   els.bellToggle.checked = prefs.bell;
   els.fontPreview.style.fontFamily = FONTS[prefs.font]?.stack || FONTS.jetbrains.stack;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', prefs.theme === 'parchment' ? '#efe4cf' : '#0b1017');
+  if (meta) {
+    const bg = currentTheme() === 'parchment' ? '#efe4cf' : '#0b1017';
+    meta.setAttribute('content', currentTheme() === 'desktop' ? nativeDesktop().theme.vars['--bg'] : bg);
+  }
 }
 
 async function ensureFont() {

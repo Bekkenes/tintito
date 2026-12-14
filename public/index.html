@@ -191,6 +191,21 @@
       <span class="switch" aria-hidden="true"></span>
     </label>
 
+    <div id="desktopSettings" class="desktop-settings" hidden>
+      <label class="setting switch-setting">
+        <span class="setting-label">Start when I log in</span>
+        <input id="autostartToggle" type="checkbox">
+        <span class="switch" aria-hidden="true"></span>
+      </label>
+
+      <label class="setting switch-setting">
+        <span class="setting-label">Start hidden in the tray</span>
+        <input id="autostartHiddenToggle" type="checkbox">
+        <span class="switch" aria-hidden="true"></span>
+      </label>
+      <p class="sheet-note" id="trayNote"></p>
+    </div>
+
     <p class="sheet-note">Font changes re-flow the terminal and tell the MUD the new width. Encoding changes apply to new output.</p>
     <div class="sheet-actions">
       <button type="button" class="text-btn" id="resetSettings">Reset defaults</button>

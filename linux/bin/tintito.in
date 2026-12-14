@@ -1,0 +1,6 @@
+#!/bin/sh
+# TinTito launcher, written by `make install`.
+export TINTITO_WEB="@APPDIR@/web"
+export TINTITO_ICONS="@DATADIR@/icons"
+export TINTITO_LAUNCHER="@BINDIR@/tintito"
+exec @PYTHON@ -c 'import sys; sys.path.insert(0, "@APPDIR@"); from tintito.app import main; sys.exit(main(["tintito"] + sys.argv[1:]))' "$@"

@@ -1,0 +1,131 @@
+name: Linux
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests and smoke run
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install GTK 4, WebKitGTK 6 and a virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            python3-gi gir1.2-gtk-4.0 gir1.2-webkit-6.0 gir1.2-soup-3.0 \
+            xvfb xauth dbus dbus-x11 desktop-file-utils appstream
+
+      - name: Unit tests (telnet, theme, autostart, tray over D-Bus)
+        working-directory: linux
+        run: dbus-run-session -- /usr/bin/python3 -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: Validate the desktop entry and metainfo
+        run: |
+          desktop-file-validate linux/data/io.github.bekkenes.tintito.desktop
+          appstreamcli validate --no-net linux/data/io.github.bekkenes.tintito.metainfo.xml
+
+      # Ubuntu 24.04 blocks unprivileged user namespaces with AppArmor, which
+      # WebKitGTK's bubblewrap sandbox needs. Arch and most desktops allow them.
+      - name: Allow the WebKit sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Smoke run against the demo MUD
+        env:
+          GTK_A11Y: none
+          XDG_CONFIG_HOME: ${{ runner.temp }}/config
+          XDG_DATA_HOME: ${{ runner.temp }}/data
+          XDG_CACHE_HOME: ${{ runner.temp }}/cache
+          SHOT: artifacts/linux-smoke.png
+        run: |
+          bun tools/demo-mud.js &
+          sleep 1
+          timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" \
+            dbus-run-session -- /usr/bin/python3 linux/tests/smoke.py
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: linux-smoke
+          path: artifacts/linux-smoke.png
+          if-no-files-found: ignore
+
+  arch:
+    name: Arch package
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    permissions:
+      contents: write # attach the package to releases and the preview
+    steps:
+      - name: Install build tools
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git github-cli namcap \
+            python python-gobject gtk4 webkitgtk-6.0 libsoup3 hicolor-icon-theme
+
+      - uses: actions/checkout@v5
+
+      - name: Build the package from this commit
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          pkgver=$(sed -n 's/^pkgver=//p' linux/packaging/arch/PKGBUILD)
+          build=/tmp/build
+          mkdir -p "$build"
+          git archive --format=tar.gz --prefix="tintito-$pkgver/" -o "$build/tintito-$pkgver.tar.gz" HEAD
+          # Same PKGBUILD as the AUR one, but with this commit as its source.
+          sed -E "s|^source=.*|source=(\"tintito-$pkgver.tar.gz\")|" linux/packaging/arch/PKGBUILD > "$build/PKGBUILD"
+          useradd -m builder
+          chown -R builder "$build"
+          su builder -c "cd $build && makepkg --noconfirm"
+          namcap "$build"/tintito-*.pkg.tar.zst || true
+          mkdir -p dist
+          cp "$build"/tintito-*.pkg.tar.zst dist/
+          ls -la dist
+
+      - name: Install it and check the result
+        run: |
+          pacman -U --noconfirm dist/tintito-*.pkg.tar.zst
+          tintito --version
+          test -f /usr/share/applications/io.github.bekkenes.tintito.desktop
+          test -f /usr/share/icons/hicolor/256x256/apps/io.github.bekkenes.tintito.png
+          test -f /usr/share/tintito/web/index.html
+          pacman -Ql tintito | wc -l
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: tintito-arch
+          path: dist/*.pkg.tar.zst
+          if-no-files-found: error
+
+      - name: Publish the package as the Linux preview pre-release
+        if: >-
+          github.event_name == 'push' && github.ref == 'refs/heads/main' ||
+          github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SOURCE: ${{ github.event.pull_request.html_url || 'main' }}
+        run: |
+          gh release delete linux-preview --yes --cleanup-tag >/dev/null 2>&1 || true
+          gh release create linux-preview dist/*.pkg.tar.zst \
+            --prerelease --target "$SHA" --title "Linux preview" \
+            --notes "Latest test build of TinTito for Arch Linux and Omarchy, from $SOURCE (commit ${SHA:0:7}). Install with: sudo pacman -U <link to the .pkg.tar.zst below>"
+
+      - name: Attach the package to the GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # The Android workflow may create the same release at the same moment.
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "TinTito $GITHUB_REF_NAME" --generate-notes || sleep 10
+          gh release upload "$GITHUB_REF_NAME" dist/*.pkg.tar.zst --clobber
