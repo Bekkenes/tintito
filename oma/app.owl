@@ -2,7 +2,7 @@ app "tintito" {
   meta {
     owl: 8
     description: "A direct MUD client for the launcher's terminal: presets for Aardwolf, Alter Aeon and Discworld, or your own host, with telnet NAWS, UTF-8 and TLS. No TinTito server or account."
-    version: "1.2"
+    version: "1.3"
     license: "MIT"
     category: "games"
   }
@@ -486,11 +486,20 @@ if __name__ == "__main__":
             }
           }
         }
-        Button {
-          text: "Connect"
-          background: accent
-          color: background
-          onTap: { running = true; haptic() }
+        Row {
+          gap: 8
+          Button {
+            text: "Connect"
+            background: accent
+            color: background
+            onTap: { running = true; haptic() }
+          }
+          // The launcher's own terminal window, for when the embedded one
+          // won't raise the keyboard.
+          Button {
+            text: "Terminal window"
+            onTap: { terminal(command, "TinTito - ${host}"); haptic() }
+          }
         }
         Text {
           text: "Tap the terminal to type; Enter sends the line and ↑/↓ recall earlier commands. Password prompts hide what you type. Ctrl-] disconnects. Back returns here. TLS works with a valid certificate."
