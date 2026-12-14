@@ -158,8 +158,10 @@ class Tray:
       return
     if self._watch_id:
       Gio.bus_unwatch_name(self._watch_id)
+      self._watch_id = 0
     if self._owner_id:
       Gio.bus_unown_name(self._owner_id)
+      self._owner_id = 0
     for reg in self._regs:
       self.bus.unregister_object(reg)
     self._regs = []

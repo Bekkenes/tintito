@@ -55,7 +55,10 @@ class Smoke:
 
   def attach(self):
     view = self.app.view
+    view.get_settings().set_enable_write_console_messages_to_stdout(True)
     view.connect("load-changed", self.on_load)
+    view.connect("load-failed", lambda v, e, uri, err: self.fail(f"load failed: {uri}: {err.message}"))
+    view.connect("web-process-terminated", lambda v, reason: self.fail(f"web process died: {reason}"))
     GLib.timeout_add_seconds(TIMEOUT_S, self.timeout)
     return False
 
@@ -72,8 +75,23 @@ class Smoke:
     from gi.repository import WebKit
     if event != WebKit.LoadEvent.FINISHED or self.step != "load":
       return
-    self.step = "checks"
-    GLib.timeout_add(500, self.checks)
+    self.step = "boot"
+    self.boot_tries = 0
+    GLib.timeout_add(200, self.wait_for_boot)
+
+  def wait_for_boot(self):
+    """Wait until app.js has run (it sets window.__tintito)."""
+    def after(ready):
+      if ready:
+        self.step = "checks"
+        self.checks()
+      elif self.boot_tries < 75:
+        self.boot_tries += 1
+        GLib.timeout_add(200, self.wait_for_boot)
+      else:
+        self.fail("app.js never started")
+    self.js("!!window.__tintito", after)
+    return False
 
   def checks(self):
     self.js("""({
@@ -205,7 +223,7 @@ class Smoke:
   def fail(self, why):
     self.failures.append(why)
     print("FAIL:", why)
-    if self.step in ("load", "connect", "command", "desktop"):
+    if self.step in ("load", "boot", "connect", "command", "desktop"):
       self.finish()
 
   def timeout(self):
@@ -214,6 +232,9 @@ class Smoke:
     return False
 
   def finish(self):
+    if getattr(self, "finished", False):
+      return
+    self.finished = True
     self.result = 1 if self.failures else 0
     self.app.quit_app()
 
