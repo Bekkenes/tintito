@@ -1,0 +1,28 @@
+# Maintainer: Bekkenes <21214830+Bekkenes@users.noreply.github.com>
+#
+# TinTito for Arch Linux and Omarchy. Ready for the AUR: after tagging
+# v$pkgver on GitHub, run `updpkgsums` and `makepkg --printsrcinfo > .SRCINFO`.
+
+pkgname=tintito
+pkgver=0.3.0
+pkgrel=1
+pkgdesc="MUD client with a proper ANSI terminal, tray icon and Omarchy theme support"
+arch=('any')
+url="https://github.com/Bekkenes/tintito"
+license=('MIT')
+depends=('python' 'python-gobject' 'gtk4' 'webkitgtk-6.0' 'libsoup3' 'hicolor-icon-theme')
+optdepends=('gst-plugins-good: bell sound'
+            'waybar: tray icon on Hyprland and Sway')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/Bekkenes/tintito/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+check() {
+  cd "$pkgname-$pkgver/linux"
+  python -m unittest discover -s tests -p 'test_*.py'
+}
+
+package() {
+  cd "$pkgname-$pkgver/linux"
+  make install DESTDIR="$pkgdir" PREFIX=/usr PYTHON=/usr/bin/python
+  python -m compileall -q -d /usr/share/tintito/tintito "$pkgdir/usr/share/tintito/tintito"
+}
