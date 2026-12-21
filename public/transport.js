@@ -6,9 +6,9 @@
  * connection side, and ArrayBuffer chunks of terminal bytes.
  *
  * - In a browser, that object is a real WebSocket to the Bun bridge.
- * - In a native shell (the Android app), the host injects a
+ * - In a native shell (the Android and Linux apps), the host injects a
  *   `TinTitoNative` object and the shell opens telnet/TLS itself, so no
- *   bridge is needed. The same contract can back a desktop shell later.
+ *   bridge is needed.
  */
 
 const CONNECTING = 0;
@@ -23,11 +23,22 @@ function nativeHost() {
 
 export const isNative = nativeHost() !== null;
 
-/** Name of the native shell ("android"), or "" in a browser. */
+/** Name of the native shell ("android", "linux"), or "" in a browser. */
 export function nativePlatform() {
   const host = nativeHost();
   if (!host) return '';
   try { return String(host.platform?.() || 'native'); } catch { return 'native'; }
+}
+
+/**
+ * Desktop extras from a desktop shell (the Linux app), or null:
+ * { theme: {name, mode, vars} | null, autostart: {enabled, hidden} | null,
+ *   tray: boolean, setAutostart(enabled, hidden) }.
+ * The shell fires a `tintito-desktop` event on window when any of it changes.
+ */
+export function nativeDesktop() {
+  const desktop = nativeHost()?.desktop;
+  return desktop && typeof desktop === 'object' ? desktop : null;
 }
 
 function base64ToBuffer(b64) {

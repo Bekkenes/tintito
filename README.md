@@ -27,8 +27,9 @@ bridge for raw telnet. Named for **Tito**, the Yorkie knight, with a nod to
 - Optional **demo world** with truecolor half-block mascot art and a few
   commands.
 
-There is also a **native Android app** (`android/`) that uses the same UI and
-connects to MUDs directly, without the bridge. See [Android app](#android-app).
+There is also a **native Android app** (`android/`) and a **Linux desktop
+app** (`linux/`) that use the same UI and connect to MUDs directly, without
+the bridge. See [Android app](#android-app) and [linux/README.md](linux/README.md).
 
 Browsers cannot open raw TCP sockets, so the web version has two pieces:
 
@@ -143,6 +144,16 @@ GitHub Actions builds the APKs on every push; grab them from the run's
 **tintito-apk** artifact, or from a GitHub release for `v*` tags. Building,
 signing, and the F-Droid submission steps are in `android/README.md`.
 
+## Linux app
+
+`linux/` is a desktop app for any Linux distribution: the `public/` UI in a
+GTK 4 + WebKitGTK 6 window, with telnet/TLS done natively in Python. It is
+built to behave well on tiling window managers (Hyprland/Omarchy, Sway,
+niri, i3), has a tray icon, can start at login (also hidden in the tray),
+and follows the Omarchy theme. Arch and Omarchy users get a package from the
+**Linux preview** pre-release or the `PKGBUILD`; other distributions use
+`make install`. Details in `linux/README.md`.
+
 ## Omalauncher app
 
 `oma/` is an **additional** install path for [Omalauncher](https://github.com/SimonSchubert/omalauncher),
@@ -205,6 +216,7 @@ and rotates to landscape.
 ```text
 public/          PWA: index.html, app.js, terminal.js, transport.js, style.css, fonts, icons, sw.js
 android/         Native Android app (WebView UI + direct telnet/TLS in Java)
+linux/           Linux desktop app (GTK 4 + WebKitGTK 6 UI + direct telnet/TLS in Python)
 fastlane/        F-Droid store texts, icon, screenshots
 server/server.js Bun HTTP/WebSocket bridge + static server
 server/telnet.js Telnet filter (NAWS/TTYPE/CHARSET/ECHO/SGA)
