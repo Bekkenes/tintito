@@ -601,6 +601,8 @@ select {
   letter-spacing: 0;
 }
 .sline { min-width: 0; }
+/* Coloured cells fill the whole line height, not just the font's box. */
+.term-fill { display: inline-block; height: var(--lh); vertical-align: top; }
 .cursor {
   position: absolute;
   top: 0;

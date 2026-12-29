@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Make the app icons from assets/tito-badge.png (needs Pillow).
 
-Writes public/icons/: icon-*.png, the badge on a dark ground and inside the
+Writes assets/tito-grid.json, the badge as 40x40 colours for the demo MUD, and
+public/icons/: icon-*.png, the badge on a dark ground and inside the
 safe zone for maskable icons, and badge.png, the badge alone for the app bar.
 Then run tools/android_icons.py and linux/tools/icons.py for the native apps.
 """
+import json
 from pathlib import Path
 
 from PIL import Image
@@ -36,6 +38,11 @@ def main():
     for size in (180, 192, 512):
         on_canvas(size, round(size * 0.8), BACKGROUND).save(out / f"icon-{size}.png", optimize=True)
     badge(162).save(out / "badge.png", optimize=True)
+
+    small = badge(40)
+    grid = [[None if a < 110 else f"#{r:02x}{g:02x}{b:02x}"
+             for r, g, b, a in (small.getpixel((x, y)) for x in range(40))] for y in range(40)]
+    (ROOT / "assets/tito-grid.json").write_text(json.dumps(grid, separators=(",", ":")))
 
 
 if __name__ == "__main__":
