@@ -124,11 +124,15 @@ jobs:
           image='system-images;android-34;google_apis;x86_64'
           tools=$ANDROID_HOME/cmdline-tools/latest/bin
           yes | "$tools/sdkmanager" --install emulator platform-tools "$image" >/dev/null
+          # avdmanager and the emulator disagree on the default folder here.
+          export ANDROID_AVD_HOME=$HOME/.android/avd
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$tools/avdmanager" create avd --name smoke --package "$image" --device pixel_6
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           nohup "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim \
             -no-snapshot -gpu swiftshader_indirect >/tmp/emulator.log 2>&1 &
-          "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
-            'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
+            'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' \
+            || { cat /tmp/emulator.log; exit 1; }
 
       - run: bun tools/android-smoke.js dist/*-debug.apk
