@@ -95,6 +95,11 @@ export class TelnetFilter {
     return { data, replies: this.replies };
   }
 
+  /** True while the server echoes input itself, as MUDs do for passwords. */
+  get serverEcho() {
+    return !!this.remote.get(OPT.ECHO);
+  }
+
   push(b) {
     this.out[this.outLen++] = b;
   }
@@ -208,8 +213,11 @@ export class TelnetFilter {
 }
 
 export function encodeInput(text) {
-  const raw = new TextEncoder().encode(text);
-  // Escape IAC bytes (0xFF) as required by RFC 854.
+  return escapeIac(new TextEncoder().encode(text));
+}
+
+/** Double every IAC byte (0xFF), as RFC 854 requires. */
+export function escapeIac(raw) {
   let extra = 0;
   for (const b of raw) if (b === 255) extra++;
   if (!extra) return raw;

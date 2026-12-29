@@ -139,8 +139,18 @@ public final class MainActivity extends Activity {
     handleBack();
   }
 
-  /** Back closes an open dialog; otherwise it leaves the MUD running. */
+  /**
+   * Back closes an open dialog, or returns from the Privacy page; otherwise
+   * it leaves the app with the MUD running.
+   */
   private void handleBack() {
+    String url = webView.getUrl();
+    String path = url == null ? null : Uri.parse(url).getPath();
+    if (path != null && !path.equals("/") && !path.equals("/index.html")) {
+      if (webView.canGoBack()) webView.goBack();
+      else webView.loadUrl(START_URL);
+      return;
+    }
     webView.evaluateJavascript(
         "(window.__tintitoNative&&window.__tintitoNative.back&&window.__tintitoNative.back())?'1':'0'",
         value -> {
@@ -158,6 +168,16 @@ public final class MainActivity extends Activity {
     if (prefs.getBoolean(ASKED_NOTIFICATIONS, false)) return;
     prefs.edit().putBoolean(ASKED_NOTIFICATIONS, true).apply();
     requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
+  }
+
+  @Override
+  public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    // The connection that triggered the question is already open, and Android
+    // dropped its notification. Post it again now that it may be shown.
+    if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+      bridge.updateService();
+    }
   }
 
   @Override

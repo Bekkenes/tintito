@@ -23,25 +23,36 @@ public final class ConnectionService extends Service {
   private static final String CHANNEL = "connection";
   private static final int NOTIFICATION_ID = 1;
   private static final String EXTRA_LABEL = "label";
-  private static boolean running;
 
-  /** Show the notification for label, or stop the service when null. */
+  // Both are only touched on the main thread.
+  /** Starts Android has not handed to onStartCommand() yet. */
+  private static int pendingStarts;
+  /** False once the last connection is gone. */
+  private static boolean wanted;
+
+  /**
+   * Show the notification for label, or stop the service when null.
+   * Call on the main thread.
+   *
+   * Android kills the app if a service started with startForegroundService()
+   * is stopped before it has called startForeground(). A connection can fail
+   * that fast, so while a start is pending onStartCommand() does the stopping.
+   */
   static void update(Context context, String label) {
     Intent intent = new Intent(context, ConnectionService.class);
+    wanted = label != null;
     if (label == null) {
-      if (running) context.stopService(intent);
-      running = false;
+      if (pendingStarts == 0) context.stopService(intent);
       return;
     }
     intent.putExtra(EXTRA_LABEL, label);
     try {
       if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent);
       else context.startService(intent);
-      running = true;
+      pendingStarts++;
     } catch (RuntimeException e) {
       // Not allowed right now (app in the background); the connection
       // still works while the app is open.
-      running = false;
     }
   }
 
@@ -54,6 +65,8 @@ public final class ConnectionService extends Service {
     } else {
       startForeground(NOTIFICATION_ID, notification);
     }
+    if (pendingStarts > 0) pendingStarts--;
+    if (!wanted && pendingStarts == 0) stopSelf();
     return START_NOT_STICKY;
   }
 
@@ -90,14 +103,7 @@ public final class ConnectionService extends Service {
   public void onTaskRemoved(Intent rootIntent) {
     // Swiping TinTito away from recents ends the session.
     NativeBridge.closeEverything();
-    running = false;
-    stopSelf();
-  }
-
-  @Override
-  public void onDestroy() {
-    running = false;
-    super.onDestroy();
+    update(this, null);
   }
 
   @Override

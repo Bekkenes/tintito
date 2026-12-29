@@ -19,11 +19,13 @@ bridge for raw telnet. Named for **Tito**, the Yorkie knight, with a nod to
 - **Encodings** for old art: UTF-8, CP437, and Windows-1252. Non-UTF-8 choices
   also stop the bridge from asking the MUD for UTF-8.
 - **Phone-shaped**: dynamic viewport sizing, safe areas, on-screen keyboard,
-  command history (↑/↓), big send button, scroll-up jump pill, rotation-safe
+  command history (↑/↓ or the history button), big send button, scroll-up jump pill, rotation-safe
   terminal reflow.
 - **Installable PWA**: offline shell, app icons, two themes (Midnight kennel,
   Parchment), and remembered preferences.
 - **TLS to the MUD** when the server offers a valid certificate.
+- **Password prompts** are masked and kept out of the history while the MUD
+  takes over echoing (telnet `WILL ECHO`).
 - Optional **demo world** with truecolor half-block mascot art and a few
   commands.
 
@@ -128,7 +130,7 @@ Environment variables: `PORT` (3000), `HOST` (`0.0.0.0`), `ALLOW_PRIVATE`
   colours; the bridge sends NAWS so future output matches.
 - Fonts are deliberately monospace. Proportional fonts would break box art.
   Ligatures are disabled for the same reason.
-- Charset decoding happens in the browser; switch it in Settings if a legacy
+- Charset decoding and encoding happen in the browser; switch it in Settings if a legacy
   MUD's CP437 art looks garbled.
 
 ## Android app

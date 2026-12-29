@@ -64,6 +64,32 @@ try {
   assert.match(await page.locator('#viewport').innerText(), /training dummy/);
   await page.screenshot({ path: `${OUT}/terminal-look.png` });
 
+  assert.match(await page.locator('#viewport').innerText(), /> look\n/, 'the sent command is shown');
+
+  // A password prompt masks the input and stays out of the history.
+  await page.locator('#cmd').fill('password');
+  await page.locator('#cmd').press('Enter');
+  await page.waitForSelector('#cmd[type=password]');
+  await page.locator('#cmd').fill('hunter2');
+  await page.screenshot({ path: `${OUT}/terminal-password.png` });
+  await page.locator('#revealBtn').click();
+  assert.equal(await page.locator('#cmd').getAttribute('type'), 'text');
+  await page.locator('#cmd').press('Enter');
+  await page.waitForSelector('#historyBtn:not([hidden])');
+  assert.equal(await page.locator('#cmd').getAttribute('type'), 'text');
+  assert.ok(!(await page.locator('#viewport').innerText()).includes('hunter2'), 'the password is not shown');
+
+  // The history button walks back and then returns to the draft.
+  await page.locator('#cmd').fill('draft');
+  const recalled = [];
+  for (let i = 0; i < 3; i++) {
+    await page.locator('#historyBtn').click();
+    recalled.push(await page.locator('#cmd').inputValue());
+  }
+  assert.deepEqual(recalled, ['password', 'look', 'draft']);
+  await page.locator('#historyBtn').click();
+  await page.screenshot({ path: `${OUT}/terminal-history.png` });
+
   // Overflow the screen, scroll up, and use the jump pill.
   for (let i = 0; i < 4; i++) {
     await page.locator('#cmd').fill('help');

@@ -9,6 +9,7 @@ import static io.github.bekkenes.tintito.TelnetFilter.WILL;
 import static io.github.bekkenes.tintito.TelnetFilter.WONT;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -99,6 +100,16 @@ public class TelnetFilterTest {
     TelnetFilter f = filter();
     assertArrayEquals(u8(IAC, DO, ECHO), f.feed(u8(IAC, WILL, ECHO)).replies.get(0));
     assertArrayEquals(u8(IAC, DO, SGA), f.feed(u8(IAC, WILL, SGA)).replies.get(0));
+  }
+
+  @Test
+  public void reportsWhenTheServerTakesOverEchoing() {
+    TelnetFilter f = filter();
+    assertFalse(f.serverEcho());
+    f.feed(u8(IAC, WILL, ECHO));
+    assertTrue(f.serverEcho());
+    f.feed(u8(IAC, WONT, ECHO));
+    assertFalse(f.serverEcho());
   }
 
   @Test

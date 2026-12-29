@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  Terminal, cellsToRuns, CP437, BOLD, UNDERLINE, INVERSE,
+  Terminal, cellsToRuns, encodeText, CP437, BOLD, UNDERLINE, INVERSE,
 } from '../public/terminal.js';
 
 function lineText(t, y) {
@@ -195,5 +195,16 @@ describe('scrollback cap', () => {
     expect(t.scrollbackTotal).toBe(5);
     const lines = t.scrollback.map((l) => cellsToRuns(l.cells).map((r) => r.text).join(''));
     expect(lines).toEqual(['c', 'd', 'e']);
+  });
+});
+
+describe('encodeText', () => {
+  test('encodes typed text for single-byte MUDs', () => {
+    expect([...encodeText('café€', 'windows-1252')]).toEqual([99, 97, 102, 0xe9, 0x80]);
+    expect([...encodeText('café█', 'cp437')]).toEqual([99, 97, 102, 0x82, 0xdb]);
+  });
+
+  test('uses ? for characters the encoding lacks', () => {
+    expect([...encodeText('a♥🐶', 'windows-1252')]).toEqual([97, 63, 63]);
   });
 });

@@ -1,5 +1,5 @@
 import {
-  Terminal, cellsToRuns, CP437, DEFAULT_STYLE,
+  Terminal, cellsToRuns, encodeText, CP437, DEFAULT_STYLE,
   BOLD, DIM, ITALIC, UNDERLINE, BLINK, INVERSE, HIDDEN, STRIKE,
 } from './terminal.js';
 import { openTransport, isNative, nativeDesktop, TransportState } from './transport.js';
@@ -43,6 +43,8 @@ const els = {
   jump: $('#jump'),
   composer: $('#composer'),
   cmd: $('#cmd'),
+  historyBtn: $('#historyBtn'),
+  revealBtn: $('#revealBtn'),
   sendBtn: $('#sendBtn'),
   banner: $('#banner'),
   bannerText: $('#bannerText'),
@@ -81,6 +83,7 @@ const state = {
   history: [],
   histIndex: 0,
   draft: '',
+  serverEcho: false,
   pinned: true,
   renderedLayout: -1,
   renderedScrollback: 0,
@@ -604,6 +607,7 @@ function showWelcome() {
   state.profile = null;
   state.connected = false;
   state.connecting = false;
+  setServerEcho(false);
   state.term.dirty.clear();
   setInputEnabled(false);
   if (window.matchMedia('(pointer: fine)').matches) {
@@ -636,6 +640,7 @@ async function connect(profile) {
   state.decoder = makeDecoder();
   state.history = [];
   state.histIndex = 0;
+  setServerEcho(false);
 
   try {
     localStorage.setItem(LAST_KEY, JSON.stringify(profile));
@@ -715,6 +720,7 @@ async function connect(profile) {
 function handleServerMessage(raw) {
   let msg;
   try { msg = JSON.parse(raw); } catch { return; }
+  if (msg?.type === 'echo') setServerEcho(!!msg.server);
   if (!msg || msg.type !== 'status') return;
   if (msg.state === 'connected') {
     state.connected = true;
@@ -781,14 +787,55 @@ function sendJson(obj) {
   }
 }
 
-function sendCommand(text) {
+function sendCommand(input) {
   if (!state.connected) return;
-  sendJson({ type: 'input', data: String(text).slice(0, 2048) });
+  const text = String(input).slice(0, 2048);
+  const msg = prefs.encoding === 'utf-8'
+    ? { type: 'input', data: text }
+    : { type: 'input', b64: btoa(String.fromCharCode(...encodeText(text, prefs.encoding))) };
+  if (sendJson(msg) && !state.serverEcho) {
+    // Telnet leaves echoing to the client unless the server takes it over.
+    state.term.feed(text.replace(/[\x00-\x1f\x7f-\x9f]/g, '') + '\r\n');
+    scheduleRender();
+  }
 }
 
 function setInputEnabled(on) {
   els.cmd.disabled = !on;
   els.sendBtn.disabled = !on;
+  if (!on) setServerEcho(false);
+  updateHistoryBtn();
+}
+
+// A MUD takes over echoing (telnet WILL ECHO) while it asks for a password.
+// Until it hands echoing back, typed text is masked and kept out of the
+// history. Some servers echo all the time; the eye button shows the text.
+function setServerEcho(on) {
+  if (state.serverEcho === on) return;
+  state.serverEcho = on;
+  // Never unmask something typed as a password, e.g. on a disconnect.
+  if (!on) els.cmd.value = '';
+  state.histIndex = state.history.length;
+  state.draft = '';
+  revealInput(false);
+  els.revealBtn.hidden = !on;
+  els.historyBtn.hidden = on;
+}
+
+function revealInput(show) {
+  els.cmd.type = state.serverEcho && !show ? 'password' : 'text';
+  els.revealBtn.setAttribute('aria-pressed', String(show));
+}
+
+function updateHistoryBtn() {
+  els.historyBtn.disabled = els.cmd.disabled || !state.history.length;
+}
+
+function showHistory(index) {
+  if (state.histIndex === state.history.length) state.draft = els.cmd.value;
+  state.histIndex = index;
+  els.cmd.value = index === state.history.length ? state.draft : state.history[index];
+  els.cmd.setSelectionRange(els.cmd.value.length, els.cmd.value.length);
 }
 
 function setStatus(name, text) {
@@ -828,9 +875,10 @@ function bindEvents() {
     e.preventDefault();
     const text = els.cmd.value;
     els.cmd.value = '';
-    if (text.trim()) {
+    if (text.trim() && !state.serverEcho) {
       state.history.push(text);
       if (state.history.length > 100) state.history.shift();
+      updateHistoryBtn();
     }
     state.histIndex = state.history.length;
     state.draft = '';
@@ -839,21 +887,28 @@ function bindEvents() {
   });
 
   els.cmd.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowUp') {
-      if (!state.history.length) return;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      if (!state.history.length || state.serverEcho) return;
       e.preventDefault();
-      if (state.histIndex === state.history.length) state.draft = els.cmd.value;
-      state.histIndex = Math.max(0, state.histIndex - 1);
-      els.cmd.value = state.history[state.histIndex];
-    } else if (e.key === 'ArrowDown') {
-      if (!state.history.length) return;
-      e.preventDefault();
-      state.histIndex = Math.min(state.history.length, state.histIndex + 1);
-      els.cmd.value = state.histIndex === state.history.length ? state.draft : state.history[state.histIndex];
+      const index = state.histIndex + (e.key === 'ArrowUp' ? -1 : 1);
+      showHistory(Math.max(0, Math.min(state.history.length, index)));
     } else if (e.key === 'Escape') {
       els.cmd.value = '';
     }
   });
+
+  // Phone keyboards have no arrow keys. Each tap goes one command further
+  // back; after the oldest it returns to what you were typing.
+  els.historyBtn.addEventListener('click', () => {
+    showHistory(state.histIndex > 0 ? state.histIndex - 1 : state.history.length);
+  });
+  els.revealBtn.addEventListener('click', () => {
+    revealInput(els.cmd.type === 'password');
+  });
+  for (const btn of [els.historyBtn, els.revealBtn]) {
+    btn.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the keyboard up
+    btn.addEventListener('mousedown', (e) => e.preventDefault());
+  }
 
   els.viewport.addEventListener('scroll', updateScrollState, { passive: true });
   els.jump.addEventListener('click', scrollToBottom);

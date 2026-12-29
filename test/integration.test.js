@@ -115,6 +115,7 @@ function waitForStatus(ws, wanted, timeout = 4000) {
 let app;
 let mock;
 let ws;
+const echoes = [];
 let binary = new Uint8Array(0);
 
 beforeAll(async () => {
@@ -128,7 +129,11 @@ beforeAll(async () => {
     ws.addEventListener('error', () => reject(new Error('websocket failed')), { once: true });
   });
   ws.addEventListener('message', (event) => {
-    if (typeof event.data === 'string') return;
+    if (typeof event.data === 'string') {
+      const msg = JSON.parse(event.data);
+      if (msg.type === 'echo') echoes.push(msg.server);
+      return;
+    }
     const chunk = new Uint8Array(event.data);
     const next = new Uint8Array(binary.length + chunk.length);
     next.set(binary);
@@ -161,6 +166,17 @@ describe('bridge integration', () => {
     expect(sent).toContain('look\r\n');
     const text = dec.decode(binary);
     expect(text).toContain('[echo] look');
+  });
+
+  test('tells the UI that the MUD echoes input', () => {
+    expect(echoes).toEqual([true]); // the mock sends WILL ECHO
+  });
+
+  test('sends already encoded input as it is, with IAC doubled', async () => {
+    const at = mock.state.userBytes.length;
+    ws.send(JSON.stringify({ type: 'input', b64: btoa('caf\xe9 \xff') }));
+    await new Promise((r) => setTimeout(r, 120));
+    expect([...mock.state.userBytes.slice(at)]).toEqual([99, 97, 102, 0xe9, 32, 255, 255, 13, 10]);
   });
 
   test('resize sends a NAWS update', async () => {

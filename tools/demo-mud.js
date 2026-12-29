@@ -121,7 +121,6 @@ function handleCommand(cmd, socket, state) {
     return;
   }
   const c = cmd.trim().toLowerCase().replace(/[^\x20-\x7e]/g, '');
-  socket.write(enc.encode(`\r\n${DIM}>${RESET} ${c}`));
   if (!c) { socket.write(enc.encode(prompt())); return; }
   if (c === 'help' || c === '?') {
     socket.write(enc.encode('\r\n' + box(HELP, state.cols, 'Useful things').join('\r\n') + prompt()));

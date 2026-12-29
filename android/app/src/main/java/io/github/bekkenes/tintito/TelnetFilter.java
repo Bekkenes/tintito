@@ -86,6 +86,11 @@ public final class TelnetFilter {
     return charsetAgreed;
   }
 
+  /** True while the server echoes input itself, as MUDs do for passwords. */
+  public synchronized boolean serverEcho() {
+    return Boolean.TRUE.equals(remote.get(OPT_ECHO));
+  }
+
   private void setSize(int c, int r) {
     cols = Math.max(2, Math.min(65535, c));
     rows = Math.max(2, Math.min(65535, r));
@@ -262,7 +267,11 @@ public final class TelnetFilter {
 
   /** Encode user input as UTF-8, escaping IAC bytes as RFC 854 requires. */
   public static byte[] encodeInput(String text) {
-    byte[] raw = text.getBytes(StandardCharsets.UTF_8);
+    return escapeIac(text.getBytes(StandardCharsets.UTF_8));
+  }
+
+  /** Double every IAC byte, so 0xFF (ÿ in Windows-1252) stays data. */
+  static byte[] escapeIac(byte[] raw) {
     int extra = 0;
     for (byte b : raw) if ((b & 0xff) == IAC) extra++;
     if (extra == 0) return raw;

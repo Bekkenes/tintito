@@ -174,7 +174,12 @@ class Bridge:
     except ValueError:
       return
     kind = msg.get("type")
-    if kind == "input":
+    if kind == "input" and "b64" in msg:
+      try:
+        session.input_bytes(base64.b64decode(str(msg["b64"])))
+      except ValueError:
+        pass
+    elif kind == "input":
       session.input(str(msg.get("data", "")))
     elif kind == "raw":
       session.raw(str(msg.get("data", "")))

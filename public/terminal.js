@@ -836,3 +836,22 @@ const CP437_HIGH = (
 const CP437 = new Array(256);
 for (let i = 0; i < 256; i++) CP437[i] = i < 128 ? String.fromCharCode(i) : (CP437_HIGH[i - 128] ?? '?');
 export { CP437 };
+
+const encoders = new Map();
+
+/**
+ * Encode typed text for a MUD that uses a single-byte encoding ("cp437" or
+ * "windows-1252"). Characters the encoding lacks become "?".
+ */
+export function encodeText(text, encoding) {
+  let table = encoders.get(encoding);
+  if (!table) {
+    const decoder = encoding === 'cp437' ? null : new TextDecoder(encoding);
+    table = new Map();
+    for (let b = 255; b >= 0; b--) {
+      table.set(b < 0x80 ? String.fromCharCode(b) : decoder ? decoder.decode(Uint8Array.of(b)) : CP437[b], b);
+    }
+    encoders.set(encoding, table);
+  }
+  return Uint8Array.from([...text.normalize('NFC')], (ch) => table.get(ch) ?? 0x3f);
+}

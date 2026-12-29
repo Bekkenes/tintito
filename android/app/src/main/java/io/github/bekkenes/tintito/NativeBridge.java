@@ -95,7 +95,8 @@ final class NativeBridge {
       String type = msg.optString("type");
       switch (type) {
         case "input":
-          session.input(msg.optString("data"));
+          if (msg.has("b64")) session.input(Base64.decode(msg.optString("b64"), Base64.DEFAULT));
+          else session.input(msg.optString("data"));
           break;
         case "raw":
           session.raw(msg.optString("data"));
@@ -109,7 +110,7 @@ final class NativeBridge {
         default:
           break;
       }
-    } catch (JSONException ignored) {
+    } catch (JSONException | IllegalArgumentException ignored) {
       // not a message we know
     }
   }
@@ -130,14 +131,16 @@ final class NativeBridge {
     updateService();
   }
 
-  private void updateService() {
-    String label = null;
-    for (String l : labels.values()) {
-      label = l;
-      break;
-    }
-    final String text = label;
-    main.post(() -> ConnectionService.update(activity.getApplicationContext(), text));
+  /** Match the notification to the open connections. */
+  void updateService() {
+    main.post(() -> {
+      String label = null;
+      for (String l : labels.values()) {
+        label = l;
+        break;
+      }
+      ConnectionService.update(activity.getApplicationContext(), label);
+    });
   }
 
   private void emit(int id, String kind, String payload, int code, String reason) {

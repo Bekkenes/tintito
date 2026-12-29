@@ -2,8 +2,12 @@
  *
  * The UI talks to a MUD through an object shaped like a WebSocket:
  * readyState, send(json), close(), and open/message/error/close events.
- * Messages are the same in every transport: JSON status strings from the
- * connection side, and ArrayBuffer chunks of terminal bytes.
+ * Messages are the same in every transport. From the connection side: JSON
+ * strings ({type: "status"} and {type: "echo", server: bool}, which says
+ * whether the MUD echoes input itself), and ArrayBuffer chunks of terminal
+ * bytes. From the UI: JSON {type: "input"} with the line as text in `data`,
+ * or as base64 bytes in `b64` when the MUD does not use UTF-8, plus "raw",
+ * "resize" and "ping".
  *
  * - In a browser, that object is a real WebSocket to the Bun bridge.
  * - In a native shell (the Android and Linux apps), the host injects a
