@@ -14,7 +14,7 @@ const FONTS = {
 
 const PREFS_KEY = 'tintito.prefs.v1';
 const LAST_KEY = 'tintito.last.v1';
-const DEFAULTS = { font: 'jetbrains', size: 14, theme: 'midnight', encoding: 'utf-8', bell: true };
+const DEFAULTS = { font: 'jetbrains', size: 14, theme: 'midnight', encoding: 'utf-8', bell: true, fit80: false };
 
 const els = {
   appbar: $('#appbar'),
@@ -61,6 +61,7 @@ const els = {
   themeSelect: $('#themeSelect'),
   encodingSelect: $('#encodingSelect'),
   bellToggle: $('#bellToggle'),
+  fitToggle: $('#fitToggle'),
   desktopSettings: $('#desktopSettings'),
   autostartToggle: $('#autostartToggle'),
   autostartHiddenToggle: $('#autostartHiddenToggle'),
@@ -237,6 +238,7 @@ function applyPrefs() {
   els.themeSelect.value = currentTheme();
   els.encodingSelect.value = prefs.encoding;
   els.bellToggle.checked = prefs.bell;
+  els.fitToggle.checked = prefs.fit80;
   els.fontPreview.style.fontFamily = FONTS[prefs.font]?.stack || FONTS.jetbrains.stack;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
@@ -254,31 +256,39 @@ async function ensureFont() {
   } catch {}
 }
 
-function measureCell() {
+/** Measure one character at the given text size, in px. */
+function measureCell(size, fitted) {
   const f = FONTS[prefs.font] || FONTS.jetbrains;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
-  ctx.font = `400 ${prefs.size}px ${f.family || 'monospace'}`;
+  ctx.font = `400 ${size}px ${f.family || 'monospace'}`;
   const sample = '00000000000000000000';
   const width = ctx.measureText(sample).width / sample.length;
-  state.cw = Math.max(5, width);
-  state.lh = Math.max(14, Math.round(prefs.size * 1.36));
+  state.cw = Math.max(fitted ? 1 : 5, width);
+  state.lh = Math.max(fitted ? 1 : 14, Math.round(size * 1.36));
 }
 
 async function layoutTerminal(force = false) {
   if (els.play.hidden || !els.play.isConnected) return;
   await ensureFont();
-  measureCell();
-  document.documentElement.style.setProperty('--cw', `${state.cw.toFixed(3)}px`);
-  document.documentElement.style.setProperty('--lh', `${state.lh}px`);
-  document.documentElement.style.setProperty('--term-size', `${prefs.size}px`);
-
   const cs = getComputedStyle(els.viewport);
   const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
   const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   const availW = Math.max(0, els.viewport.clientWidth - padX);
   const availH = Math.max(0, els.viewport.clientHeight - padY);
   if (availW < 40 || availH < 40) return;
+
+  // MUD art is drawn for 80 columns. On request, shrink the text until they
+  // fit on a narrow screen; a wide screen keeps the chosen size.
+  let size = prefs.size;
+  measureCell(size, false);
+  if (prefs.fit80 && availW / state.cw < 80) {
+    size = Math.floor((size * availW * 10) / (80 * state.cw)) / 10;
+    measureCell(size, true);
+  }
+  document.documentElement.style.setProperty('--cw', `${state.cw.toFixed(3)}px`);
+  document.documentElement.style.setProperty('--lh', `${state.lh}px`);
+  document.documentElement.style.setProperty('--term-size', `${size}px`);
 
   // Remember whether we were at the bottom *before* the viewport changed size.
   const oldHeight = state.lastClientHeight || els.viewport.clientHeight;
@@ -967,6 +977,11 @@ function bindEvents() {
     prefs.bell = els.bellToggle.checked;
     applyPrefs();
     savePrefs();
+  });
+  els.fitToggle.addEventListener('change', async () => {
+    prefs.fit80 = els.fitToggle.checked;
+    savePrefs();
+    await layoutTerminal(true);
   });
   els.resetSettings.addEventListener('click', async () => {
     Object.assign(prefs, DEFAULTS);

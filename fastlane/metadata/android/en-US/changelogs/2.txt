@@ -1,7 +1,8 @@
-- Fixed a crash when a connection fails right away, for example with no network or a mistyped host name
-- New button next to the send button brings back earlier commands
+- Fixed a crash when a connection fails right away
+- New button brings back earlier commands
 - Passwords are hidden while you type and stay out of the history
-- Commands you send now show up in the output
-- Typed text follows the chosen encoding (CP437, Windows-1252)
+- Commands you send show up in the output
+- New setting: fit 80 columns, so wide art does not wrap
+- Typed text follows the chosen encoding
 - Back on the Privacy page returns to the start screen
-- New app icon and a new portrait of Tito on the start screen
+- New app icon and a new portrait of Tito

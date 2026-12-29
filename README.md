@@ -20,6 +20,8 @@ bridge for raw telnet. Named for **Tito**, the Yorkie knight, with a nod to
   MSSP, and friends are declined so servers send plain text.
 - **Encodings** for old art: UTF-8, CP437, and Windows-1252. Non-UTF-8 choices
   also stop the bridge from asking the MUD for UTF-8.
+- **Fit 80 columns** (off by default) shrinks the text on narrow screens so
+  wide MUD art does not wrap.
 - **Phone-shaped**: dynamic viewport sizing, safe areas, on-screen keyboard,
   command history (↑/↓ or the history button), big send button, scroll-up jump pill, rotation-safe
   terminal reflow.
