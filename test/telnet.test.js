@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  TelnetFilter, encodeInput, IAC, DO, DONT, WILL, WONT, SB, SE, OPT,
+  TelnetFilter, encodeInput, escapeIac, IAC, DO, DONT, WILL, WONT, SB, SE, OPT,
 } from '../server/telnet.js';
 
 const u8 = (...v) => new Uint8Array(v);
@@ -57,6 +57,15 @@ describe('telnet filter', () => {
     expect([...r.replies[0]]).toEqual([IAC, DO, OPT.SGA]);
   });
 
+  test('reports when the server takes over echoing', () => {
+    const f = new TelnetFilter();
+    expect(f.serverEcho).toBe(false);
+    f.feed(u8(IAC, WILL, OPT.ECHO));
+    expect(f.serverEcho).toBe(true);
+    f.feed(u8(IAC, WONT, OPT.ECHO));
+    expect(f.serverEcho).toBe(false);
+  });
+
   test('unsupported options are refused', () => {
     const f = new TelnetFilter();
     let r = f.feed(u8(IAC, DO, OPT.LINEMODE));
@@ -98,6 +107,7 @@ describe('telnet filter', () => {
   test('encodes user input as UTF-8', () => {
     const out = encodeInput('a\u00ffb');
     expect([...out]).toEqual([97, 195, 191, 98]); // UTF-8 ff is C3 BF, not a bare IAC
+    expect([...escapeIac(u8(97, 255, 98))]).toEqual([97, 255, 255, 98]);
   });
 });
 

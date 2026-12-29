@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Generate the Android app icons from the pixel mascot.
+"""Generate the Android app icons from the badge and the pixel mascot.
 
 Writes into android/app/src/main/res/:
-  drawable/ic_launcher_foreground.xml  adaptive icon foreground (vector)
+  drawable-nodpi/ic_launcher_foreground.png  adaptive icon foreground (badge)
+  drawable/ic_launcher_monochrome.xml  themed icon silhouette (mascot, vector)
   drawable/ic_stat_tintito.xml         white notification silhouette (vector)
   mipmap-anydpi-v26/ic_launcher.xml    adaptive icon
-  mipmap-*/ic_launcher.png             legacy icons (from public/icons/icon-512.png)
+  mipmap-*/ic_launcher.png             legacy icons (badge)
 and fastlane/metadata/android/en-US/images/icon.png.
 
 Run from the repo root: python3 tools/android_icons.py
@@ -13,7 +14,7 @@ Run from the repo root: python3 tools/android_icons.py
 import json
 from pathlib import Path
 
-from PIL import Image
+from icons import badge, on_canvas
 
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "android/app/src/main/res"
@@ -62,13 +63,14 @@ def main():
     rows, cols = len(GRID), len(GRID[0])
     assert rows == cols == 40
 
-    # Adaptive icon: 108x108 canvas, keep the art inside the 66-unit safe zone.
+    # Adaptive icon: a 108-unit canvas (4 px each) with a 66-unit safe zone.
+    (RES / "drawable-nodpi").mkdir(parents=True, exist_ok=True)
+    on_canvas(432, 62 * 4).save(RES / "drawable-nodpi/ic_launcher_foreground.png", optimize=True)
     scale = 1.5  # 40 cells -> 60 units
     ox = oy = (108 - cols * scale) / 2
-    colors = sorted({c for row in GRID for c in row if c})
-    fg = vector(108, 108, [(c, path_data(lambda v, c=c: v == c, scale, ox, oy)) for c in colors])
+    mono = vector(108, 108, [("#FFFFFFFF", path_data(lambda v: v is not None, scale, ox, oy))])
     (RES / "drawable").mkdir(parents=True, exist_ok=True)
-    (RES / "drawable/ic_launcher_foreground.xml").write_text(fg)
+    (RES / "drawable/ic_launcher_monochrome.xml").write_text(mono)
 
     # Notification icon: white silhouette on a 24dp canvas.
     s_scale = 0.55
@@ -90,21 +92,20 @@ def main():
         '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
         '  <background android:drawable="@color/ic_launcher_background" />\n'
         '  <foreground android:drawable="@drawable/ic_launcher_foreground" />\n'
-        '  <monochrome android:drawable="@drawable/ic_launcher_foreground" />\n'
+        '  <monochrome android:drawable="@drawable/ic_launcher_monochrome" />\n'
         "</adaptive-icon>\n"
     )
     (RES / "mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
     (RES / "mipmap-anydpi-v26/ic_launcher.xml").write_text(adaptive)
 
-    src = Image.open(ROOT / "public/icons/icon-512.png").convert("RGBA")
     for name, px in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
         out = RES / f"mipmap-{name}"
         out.mkdir(parents=True, exist_ok=True)
-        src.resize((px, px), Image.LANCZOS).save(out / "ic_launcher.png", optimize=True)
+        badge(px).save(out / "ic_launcher.png", optimize=True)
 
     meta = ROOT / "fastlane/metadata/android/en-US/images"
     meta.mkdir(parents=True, exist_ok=True)
-    src.save(meta / "icon.png", optimize=True)
+    badge(512).save(meta / "icon.png", optimize=True)
 
 
 if __name__ == "__main__":

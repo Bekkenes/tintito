@@ -676,6 +676,9 @@ select {
 }
 #cmd::placeholder { color: var(--faint); }
 #cmd:disabled { opacity: .55; }
+.composer .icon-btn { flex: none; width: 44px; height: 44px; }
+.composer .icon-btn:disabled { opacity: .4; pointer-events: none; }
+.composer .icon-btn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
 .send-btn {
   flex: none;
   width: 44px;

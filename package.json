@@ -11,7 +11,7 @@
     "test": "bun test",
     "test:oma": "python3 -m unittest discover -s test -p '*_test.py'",
     "check": "bun check",
-    "icons": "python3 tools/logo.py",
+    "icons": "python3 tools/logo.py && python3 tools/icons.py && python3 tools/android_icons.py && python3 linux/tools/icons.py",
     "ui-smoke": "bun tools/ui-smoke.js"
   },
   "engines": {

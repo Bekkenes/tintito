@@ -1,7 +1,7 @@
 import { join, normalize, resolve, sep, extname } from 'node:path';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
-import { TelnetFilter, encodeInput } from './telnet.js';
+import { TelnetFilter, encodeInput, escapeIac } from './telnet.js';
 
 const ROOT = resolve(import.meta.dir, '..');
 const PUBLIC = join(ROOT, 'public');
@@ -201,6 +201,10 @@ async function connectMud(ws) {
           try {
             const result = f.feed(data);
             for (const reply of result.replies) sock.write(reply);
+            if (f.serverEcho !== ws.data.serverEcho) {
+              ws.data.serverEcho = f.serverEcho;
+              ws.send(JSON.stringify({ type: 'echo', server: f.serverEcho }));
+            }
             sendData(ws, result.data);
           } catch (err) {
             failConnection(ws, `Bad data from server: ${err.message || err}`);
@@ -277,7 +281,7 @@ export function startServer({ port = Number(process.env.PORT) || 3000, hostname 
         const data = {
           host, port: portNum, tls, cols, rows, charset,
           state: 'connecting', socket: null, filter: null, closed: false,
-          connected: false, keepalive: null, connectTimer: null,
+          connected: false, serverEcho: false, keepalive: null, connectTimer: null,
         };
         if (srv.upgrade(req, { data })) return undefined;
         return new Response('WebSocket upgrade failed', { status: 400 });
@@ -297,7 +301,16 @@ export function startServer({ port = Number(process.env.PORT) || 3000, hostname 
         let msg;
         try { msg = JSON.parse(message); } catch { return; }
         if (!msg || typeof msg !== 'object') return;
-        if (msg.type === 'input' && typeof msg.data === 'string') {
+        if (msg.type === 'input' && typeof msg.b64 === 'string') {
+          // Already encoded for a MUD that does not use UTF-8.
+          if (!ws.data.socket) return;
+          try {
+            const line = Buffer.from(msg.b64, 'base64').subarray(0, 4096);
+            ws.data.socket.write(escapeIac(Buffer.concat([line, Buffer.from('\r\n')])));
+          } catch (err) {
+            failConnection(ws, err?.message || 'Write failed.');
+          }
+        } else if (msg.type === 'input' && typeof msg.data === 'string') {
           const text = msg.data.slice(0, 4096);
           if (!ws.data.socket) return;
           try {

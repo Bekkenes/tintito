@@ -167,6 +167,13 @@ export class Terminal {
     lastUsed = Math.max(lastUsed, Math.min(this.y, this.rows - 1));
     const source = [...this.scrollback, ...this.lines.slice(0, lastUsed + 1)];
 
+    // Blanks before the cursor are part of the prompt ("name? "); keep them.
+    let promptEnd = 0;
+    if (this.y === lastUsed) {
+      promptEnd = this.x;
+      for (let i = source.length - 2; i >= 0 && source[i].wrapped; i--) promptEnd += source[i].cells.length;
+    }
+
     const groups = [];
     let cur = null;
     for (const line of source) {
@@ -181,8 +188,9 @@ export class Terminal {
     for (const g of groups) {
       let cells = g.cells;
       // drop only trailing default blanks; keeps spaces used for layout/colour
+      const keep = g === groups[groups.length - 1] ? Math.min(promptEnd, cells.length) : 0;
       let end = cells.length;
-      while (end > 0) {
+      while (end > keep) {
         const cell = cells[end - 1];
         if (!cell.cont && cell.ch === ' ' && cell.style === DEFAULT_STYLE) end--;
         else break;
@@ -219,8 +227,9 @@ export class Terminal {
     this.scrollBottom = rows - 1;
     // Put the cursor at the end of the last emitted line (usually the prompt).
     const last = this.lines[cursorY];
+    const keepX = promptEnd ? ((promptEnd - 1) % cols) + 1 : 0;
     let end = last.cells.length;
-    while (end > 0 && !last.cells[end - 1].cont && last.cells[end - 1].ch === ' ') end--;
+    while (end > keepX && !last.cells[end - 1].cont && last.cells[end - 1].ch === ' ') end--;
     this.x = Math.min(end, cols - 1);
     this.pendingWrap = end >= cols;
     this.y = cursorY;
@@ -836,3 +845,22 @@ const CP437_HIGH = (
 const CP437 = new Array(256);
 for (let i = 0; i < 256; i++) CP437[i] = i < 128 ? String.fromCharCode(i) : (CP437_HIGH[i - 128] ?? '?');
 export { CP437 };
+
+const encoders = new Map();
+
+/**
+ * Encode typed text for a MUD that uses a single-byte encoding ("cp437" or
+ * "windows-1252"). Characters the encoding lacks become "?".
+ */
+export function encodeText(text, encoding) {
+  let table = encoders.get(encoding);
+  if (!table) {
+    const decoder = encoding === 'cp437' ? null : new TextDecoder(encoding);
+    table = new Map();
+    for (let b = 255; b >= 0; b--) {
+      table.set(b < 0x80 ? String.fromCharCode(b) : decoder ? decoder.decode(Uint8Array.of(b)) : CP437[b], b);
+    }
+    encoders.set(encoding, table);
+  }
+  return Uint8Array.from([...text.normalize('NFC')], (ch) => table.get(ch) ?? 0x3f);
+}

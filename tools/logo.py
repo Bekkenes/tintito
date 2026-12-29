@@ -320,14 +320,9 @@ def grid_json():
     return json.dumps(rows, separators=(',', ':'))
 
 if __name__ == '__main__':
-    os.makedirs('public/icons', exist_ok=True)
     os.makedirs('assets', exist_ok=True)
     open('assets/tintito-logo.svg', 'w').write(svg_text())
     open('assets/mascot-grid.json', 'w').write(grid_json())
     open('assets/tintito-logo-preview.png', 'wb').write(png_bytes(scale=14))
-    # app icons: full-bleed, safe-zone art, dark ground
-    for size, pad, scale in [(180, 10, 3), (192, 4, 4), (512, 12, 8), (1024, 12, 16)]:
-        open(f'public/icons/icon-{size}.png', 'wb').write(
-            png_bytes(scale=scale, bg=(16, 23, 35, 255), pad=pad))
     open('assets/icon-oma-192.png', 'wb').write(png_bytes(scale=4, bg=None, pad=4))
-    print('wrote logo + icons')
+    print('wrote logo')

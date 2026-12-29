@@ -7,6 +7,7 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -29,7 +30,7 @@ import javax.net.ssl.SSLSocketFactory;
 public final class TelnetSession {
   /** Callbacks arrive on the session's own threads. */
   public interface Listener {
-    /** A status message, the same JSON the bridge sends. */
+    /** A status or echo message, the same JSON the bridge sends. */
     void onStatus(String json);
 
     /** Terminal bytes with telnet commands removed. */
@@ -138,11 +139,16 @@ public final class TelnetSession {
       }
       status("connected", null);
       byte[] buf = new byte[16384];
+      boolean echo = false;
       while (true) {
         int n = in.read(buf);
         if (n < 0) break;
         TelnetFilter.Result r = filter.feed(buf, 0, n);
         for (byte[] reply : r.replies) write(reply);
+        if (filter.serverEcho() != echo) {
+          echo = !echo;
+          listener.onStatus("{\"type\":\"echo\",\"server\":" + echo + "}");
+        }
         if (r.data.length > 0) listener.onData(r.data);
       }
       finish("closed", "The MUD closed the connection.");
@@ -171,6 +177,14 @@ public final class TelnetSession {
   public void input(String text) {
     String line = text.length() > 4096 ? text.substring(0, 4096) : text;
     write(TelnetFilter.encodeInput(line + "\r\n"));
+  }
+
+  /** A line the UI has already encoded for a non-UTF-8 MUD; CRLF is added. */
+  public void input(byte[] encoded) {
+    byte[] line = Arrays.copyOf(encoded, Math.min(encoded.length, 4096) + 2);
+    line[line.length - 2] = '\r';
+    line[line.length - 1] = '\n';
+    write(TelnetFilter.escapeIac(line));
   }
 
   /** Raw terminal replies such as device status reports. */

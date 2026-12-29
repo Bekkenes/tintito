@@ -1,5 +1,5 @@
 /* TinTito offline shell. Never touches /ws. */
-const VERSION = 'tintito-v7';
+const VERSION = 'tintito-v8';
 const SHELL = [
   '/',
   '/index.html',
@@ -9,7 +9,8 @@ const SHELL = [
   '/transport.js',
   '/manifest.webmanifest',
   '/privacy.html',
-  '/tintito-logo.svg',
+  '/tito.png',
+  '/icons/badge.png',
   '/icons/icon-180.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',

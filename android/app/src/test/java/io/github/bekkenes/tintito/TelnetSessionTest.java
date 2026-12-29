@@ -90,6 +90,16 @@ public class TelnetSessionTest {
         session.input("pet tito");
         assertEquals("pet tito\r\n", new String(readExactly(in, 10), StandardCharsets.UTF_8));
 
+        session.input(new byte[] {'c', 'a', 'f', (byte) 0xe9, (byte) 0xff});
+        assertArrayEquals(new byte[] {'c', 'a', 'f', (byte) 0xe9, (byte) 0xff, (byte) 0xff, '\r', '\n'},
+            readExactly(in, 8));
+
+        out.write(new byte[] {(byte) 255, (byte) 251, 1});
+        out.flush();
+        assertArrayEquals(new byte[] {(byte) 255, (byte) 253, 1}, readExactly(in, 3));
+        out.write(new byte[] {(byte) 255, (byte) 252, 1});
+        out.flush();
+
         session.resize(120, 40);
         assertArrayEquals(new byte[] {(byte) 255, (byte) 250, 31, 0, 120, 0, 40, (byte) 255, (byte) 240},
             readExactly(in, 9));
@@ -98,6 +108,8 @@ public class TelnetSessionTest {
       assertTrue(rec.closed.await(5, TimeUnit.SECONDS));
       String last = rec.statuses.get(rec.statuses.size() - 1);
       assertTrue(last, last.contains("\"state\":\"closed\""));
+      assertTrue(rec.statuses.contains("{\"type\":\"echo\",\"server\":true}"));
+      assertTrue(rec.statuses.contains("{\"type\":\"echo\",\"server\":false}"));
       assertTrue(rec.statuses.get(0).contains("\"state\":\"connecting\""));
     }
   }

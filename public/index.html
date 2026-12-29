@@ -21,7 +21,7 @@
 <div id="app">
   <header id="appbar" class="appbar" hidden>
     <a class="mini-brand" href="#" id="homeLink" aria-label="TinTito home">
-      <img src="/tintito-logo.svg" alt="" width="38" height="38" class="pixel">
+      <img src="/icons/badge.png" alt="" width="38" height="38">
       <span class="mini-copy">
         <strong>TinTito</strong>
         <span id="connLabel">not connected</span>
@@ -42,7 +42,7 @@
     <section id="welcome" class="welcome" aria-labelledby="brandTitle">
       <div class="hero">
         <div class="mascot-wrap">
-          <img src="/tintito-logo.svg" alt="Tito, a Yorkie knight holding a sword" class="mascot pixel" width="168" height="168">
+          <img src="/tito.png" alt="Tito, a Yorkie knight holding a sword" class="mascot pixel" width="168" height="177">
         </div>
         <div class="hero-copy">
           <p class="eyebrow">A pocket MUD client</p>
@@ -133,6 +133,12 @@
       <form id="composer" class="composer" aria-label="Send a command">
         <span class="prompt-mark" aria-hidden="true">&gt;</span>
         <input id="cmd" type="text" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type a command…" aria-label="Command">
+        <button type="button" class="icon-btn" id="historyBtn" aria-label="Previous command" title="Previous command" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="revealBtn" aria-label="Show what I type" title="Show what I type" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
         <button type="submit" class="send-btn" id="sendBtn" aria-label="Send command">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
         </button>
@@ -166,6 +172,12 @@
     <label class="setting">
       <span class="setting-label">Text size <output id="sizeOutput">14px</output></span>
       <input id="sizeRange" type="range" min="11" max="22" step="1" value="14">
+    </label>
+
+    <label class="setting switch-setting">
+      <span class="setting-label">Fit 80 columns on narrow screens</span>
+      <input id="fitToggle" type="checkbox">
+      <span class="switch" aria-hidden="true"></span>
     </label>
 
     <label class="setting">

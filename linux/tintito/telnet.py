@@ -41,7 +41,12 @@ def _ascii(text):
 
 def encode_input(text):
   """UTF-8 with IAC bytes escaped, as RFC 854 requires."""
-  return text.encode("utf-8", "replace").replace(b"\xff", b"\xff\xff")
+  return escape_iac(text.encode("utf-8", "replace"))
+
+
+def escape_iac(data):
+  """Double every IAC byte, so 0xFF (ÿ in Windows-1252) stays data."""
+  return data.replace(b"\xff", b"\xff\xff")
 
 
 def clamp(value, low, high, fallback):
@@ -84,6 +89,11 @@ class TelnetFilter:
     with self.lock:
       self._set_size(cols, rows)
       return [self._naws()] if self.naws else []
+
+  @property
+  def server_echo(self):
+    """True while the server echoes input itself, as MUDs do for passwords."""
+    return bool(self.remote.get(OPT_ECHO))
 
   def feed(self, data):
     """Returns (terminal bytes, list of replies to write back)."""
@@ -259,6 +269,7 @@ class TelnetSession:
           return
         self._connected = True
       self._status("connected")
+      echo = False
       while True:
         chunk = sock.recv(16384)
         if not chunk:
@@ -266,6 +277,9 @@ class TelnetSession:
         data, replies = self.filter.feed(chunk)
         for reply in replies:
           self._write(reply)
+        if self.filter.server_echo != echo:
+          echo = not echo
+          self.listener.on_status(json.dumps({"type": "echo", "server": echo}))
         if data:
           self.listener.on_data(data)
       self._finish("closed", "The MUD closed the connection.")
@@ -284,6 +298,10 @@ class TelnetSession:
   def input(self, text):
     """A line the player typed; CRLF is added."""
     self._write(encode_input(str(text)[:4096] + "\r\n"))
+
+  def input_bytes(self, data):
+    """A line the UI has already encoded for a non-UTF-8 MUD; CRLF is added."""
+    self._write(escape_iac(data[:4096] + b"\r\n"))
 
   def raw(self, text):
     """Raw terminal replies such as device status reports."""
