@@ -39,32 +39,27 @@ function hexRgb(hex) {
   return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 }
 
-function mascotLines(cols) {
-  const scale = cols >= 44 ? 1 : 2;
-  const sampleW = Math.ceil(40 / scale);
-  const sampleH = Math.ceil(40 / scale);
+/** The start screen portrait in half blocks. Too coarse to shrink, so only
+ *  wide terminals get it. */
+function portraitLines(cols) {
+  const width = grid[0].length;
+  if (cols < width) return [];
   const rows = [];
-  for (let y = 0; y < sampleH; y += 2) {
+  for (let y = 0; y < grid.length; y += 2) {
     let line = '';
-    for (let x = 0; x < sampleW; x++) {
-      const top = grid[Math.min(39, y * scale)]?.[Math.min(39, x * scale)];
-      const bottom = grid[Math.min(39, (y + 1) * scale)]?.[Math.min(39, x * scale)];
-      if (!top && !bottom) { line += '\x1b[49m '; continue; }
-      if (top && bottom) {
-        const tc = hexRgb(top), bc = hexRgb(bottom);
-        line += `\x1b[38;2;${tc[0]};${tc[1]};${tc[2]}m\x1b[48;2;${bc[0]};${bc[1]};${bc[2]}m▀`;
-      } else if (top) {
-        const tc = hexRgb(top);
-        line += `\x1b[49m\x1b[38;2;${tc[0]};${tc[1]};${tc[2]}m▀`;
-      } else {
-        const bc = hexRgb(bottom);
-        line += `\x1b[49m\x1b[38;2;${bc[0]};${bc[1]};${bc[2]}m▄`;
-      }
+    for (let x = 0; x < width; x++) {
+      const top = grid[y][x];
+      const bottom = grid[y + 1]?.[x];
+      const ink = top || bottom;
+      line += '\x1b[49m';
+      if (!ink) { line += ' '; continue; }
+      line += `\x1b[38;2;${hexRgb(ink).join(';')}m`;
+      if (top && bottom) line += `\x1b[48;2;${hexRgb(bottom).join(';')}m`;
+      line += top ? '▀' : '▄';
     }
     rows.push(line + RESET);
   }
-  const width = Math.max(...rows.map((r) => vlen(r)));
-  return rows.map((r) => center(r, Math.min(cols, 78)));
+  return ['', ...rows.map((r) => center(r, cols))];
 }
 
 function box(lines, cols, title = '') {
@@ -83,9 +78,9 @@ function box(lines, cols, title = '') {
 }
 
 function banner(cols) {
-  const width = Math.min(cols, 78);
-  const art = mascotLines(cols);
-  const out = ['', ...art, ''];
+  const art = portraitLines(cols);
+  const width = art.length ? cols : Math.min(cols, 78);
+  const out = [...art, ''];
   out.push(center(`${GOLD}${BOLD}TINY TITO'S KENNEL${RESET}`, width));
   out.push(center(`${DIM}a pocket-sized demo world${RESET}`, width));
   out.push('');
@@ -148,13 +143,17 @@ function handleCommand(cmd, socket, state) {
   } else if (c === 'colors' || c === 'colour' || c === 'color') {
     let out = '\r\n';
     for (let row = 0; row < 8; row++) {
-      for (let col = 0; col < 16; col++) {
-        const n = row * 16 + col;
-        out += `\x1b[48;5;${n}m  `;
+      for (let col = 0; col < 32; col++) out += `\x1b[48;5;${row * 32 + col}m `;
+      out += RESET + '\r\n';
+    }
+    out += '\r\n';
+    for (const [from, to] of [[[62, 20, 24], [232, 180, 90]], [[16, 23, 35], [143, 176, 201]]]) {
+      for (let col = 0; col < 32; col++) {
+        out += `\x1b[48;2;${from.map((v, i) => Math.round(v + (to[i] - v) * col / 31)).join(';')}m `;
       }
       out += RESET + '\r\n';
     }
-    out += `\r\n${DIM}256 colours, plus truecolor for the mascot above.${RESET}`;
+    out += `\r\n${DIM}256 colours, and truecolor below them.${RESET}`;
     socket.write(enc.encode(out + prompt()));
   } else if (c === 'password') {
     state.awaitPassword = true;

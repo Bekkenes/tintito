@@ -55,7 +55,12 @@ try {
   assert.ok(metrics.sw <= metrics.cw + 1, 'terminal has no horizontal overflow');
   assert.ok(metrics.sh - metrics.st - metrics.ch < 4, 'terminal starts pinned to the bottom');
   assert.match(await page.locator('#viewport').evaluate((v) => getComputedStyle(v).fontFamily), /JetBrains Mono/);
-  await page.screenshot({ path: `${OUT}/terminal-phone.png` });
+
+  await page.locator('#cmd').fill('colors');
+  await page.locator('#cmd').press('Enter');
+  await page.waitForTimeout(400);
+  assert.match(await page.locator('#viewport').innerText(), /256 colours/);
+  await page.screenshot({ path: `${OUT}/terminal-colors.png` });
 
   await page.locator('#cmd').fill('look');
   await page.locator('#cmd').press('Enter');
@@ -82,11 +87,11 @@ try {
   // The history button walks back and then returns to the draft.
   await page.locator('#cmd').fill('draft');
   const recalled = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     await page.locator('#historyBtn').click();
     recalled.push(await page.locator('#cmd').inputValue());
   }
-  assert.deepEqual(recalled, ['password', 'look', 'draft']);
+  assert.deepEqual(recalled, ['password', 'look', 'colors', 'draft']);
   await page.locator('#historyBtn').click();
   await page.screenshot({ path: `${OUT}/terminal-history.png` });
 
@@ -127,6 +132,16 @@ try {
   await desktop.goto(BASE + '/', { waitUntil: 'networkidle' });
   await desktop.waitForTimeout(400);
   await desktop.screenshot({ path: `${OUT}/welcome-desktop.png` });
+
+  // Wide enough for the demo's full portrait.
+  await desktop.setViewportSize({ width: 1280, height: 1330 });
+  await desktop.locator('#hostInput').fill(MUD_HOST);
+  await desktop.locator('#portInput').fill(String(MUD_PORT));
+  await desktop.locator('#connectBtn').click();
+  await desktop.locator('#viewport').getByText("TINY TITO'S KENNEL").waitFor({ timeout: 10000 });
+  await desktop.waitForTimeout(400);
+  assert.match(await desktop.locator('#viewport').innerText(), /▀{3}/, 'wide terminals get the portrait');
+  await desktop.screenshot({ path: `${OUT}/terminal-desktop.png` });
 
   assert.deepEqual(errors, [], 'no console or page errors');
   console.log(`ok — screenshots in ${OUT}/`);
