@@ -105,7 +105,14 @@ check(await launch(), 'the app starts');
 await connect(PHONE_LOOPBACK, mud.port);
 check(await until(async () => await status() === 'connected'), 'connects to a MUD');
 check(await until(tapAllow, 15000), 'asks for the notification permission');
-check(await until(notified, 5000), 'the notification appears once it is allowed');
+// Android may hold a service's notification back for ten seconds.
+const shown = await until(notified, 20000);
+check(shown, 'the notification appears once it is allowed');
+if (!shown) {
+  console.log(adb('shell', `dumpsys package ${PKG} | grep POST_NOTIFICATIONS`));
+  console.log(adb('shell', `dumpsys notification --noredact | grep -m 20 ${PKG}`));
+  console.log(adb('shell', `dumpsys activity services ${PKG}`));
+}
 
 await send('login');
 check(await until(() => js(`document.querySelector('#cmd').type === 'password'`)), 'the password is hidden while typing');
