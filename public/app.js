@@ -462,9 +462,26 @@ function appendRuns(el, runs) {
     const styled = cssForStyle(run.style);
     if (styled.css) span.style.cssText = styled.css;
     if (styled.cls) span.className = styled.cls;
+    const block = !(run.style.flags & HIDDEN) && blockFill(run.text);
+    if (block) {
+      // Font glyphs leave hairlines between cells; paint half and full
+      // blocks as backgrounds so pixel art joins up.
+      const [top, bottom] = block.map((ink) => (ink ? styled.ink : styled.ground));
+      span.style.background = `linear-gradient(${top} 50%, ${bottom} 50%)`;
+      span.style.color = 'transparent';
+      span.classList.add('term-fill');
+    }
     frag.append(span);
   }
   el.replaceChildren(frag);
+}
+
+/** [top, bottom] inked, when text is one kind of half or full block. */
+function blockFill(text) {
+  if (/^▀+$/.test(text)) return [true, false];
+  if (/^▄+$/.test(text)) return [false, true];
+  if (/^█+$/.test(text)) return [true, true];
+  return null;
 }
 
 const styleCssCache = new WeakMap();
@@ -490,7 +507,15 @@ function cssForStyle(style) {
   if (style.flags & UNDERLINE) deco.push('underline');
   if (style.flags & STRIKE) deco.push('line-through');
   if (deco.length) parts.push(`text-decoration:${deco.join(' ')};text-decoration-thickness:1px;`);
-  const result = { css: parts.join(''), cls: (style.flags & BLINK) ? 'term-blink' : '' };
+  const cls = [];
+  if (style.flags & BLINK) cls.push('term-blink');
+  if (inverse || bg !== null) cls.push('term-fill');
+  const result = {
+    css: parts.join(''),
+    cls: cls.join(' '),
+    ink: colorCss(inverse ? bg ?? 'var(--term-bg)' : fg ?? 'var(--term-fg)'),
+    ground: inverse ? colorCss(fg ?? 'var(--term-fg)') : bg === null ? 'transparent' : colorCss(bg),
+  };
   styleCssCache.set(style, result);
   return result;
 }

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { IAC, DONT, DO, WONT, WILL, SB, SE, OPT } from '../server/telnet.js';
 
-const grid = JSON.parse(readFileSync(new URL('../assets/mascot-grid.json', import.meta.url)));
+const grid = JSON.parse(readFileSync(new URL('../assets/tito-grid.json', import.meta.url)));
 const PORT = Number(process.env.DEMO_PORT) || 7777;
 const HOST = process.env.DEMO_HOST || '127.0.0.1';
 const GOLD = '\x1b[38;2;232;180;90m';

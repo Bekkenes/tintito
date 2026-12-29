@@ -2,7 +2,7 @@
 
 # TinTito
 
-<img src="assets/terminal-phone.png" width="320" alt="TinTito connected to the demo kennel, showing the pixel Yorkie knight in truecolor ANSI">
+<img src="assets/terminal-phone.png" width="320" alt="TinTito connected to the demo kennel, showing Tito the Yorkie knight in truecolor ANSI">
 
 A pocket-sized MUD client: a real ANSI terminal in a PWA, plus a tiny Bun
 bridge for raw telnet. Named for **Tito**, the Yorkie knight, with a nod to
@@ -226,8 +226,8 @@ linux/           Linux desktop app (GTK 4 + WebKitGTK 6 UI + direct telnet/TLS i
 fastlane/        F-Droid store texts, icon, screenshots
 server/server.js Bun HTTP/WebSocket bridge + static server
 server/telnet.js Telnet filter (NAWS/TTYPE/CHARSET/ECHO/SGA)
-tools/logo.py    Pixel mascot -> SVG, demo grid
-tools/icons.py   Badge -> web app icons
+tools/logo.py    Pixel mascot -> SVG, notification icon grid
+tools/icons.py   Badge -> web app icons, demo MUD art
 tools/demo-mud.js Demo MUD with truecolor half-block art
 tools/ui-smoke.js Playwright smoke test
 tools/android_icons.py Android launcher icon from the badge, notification icon from the mascot
