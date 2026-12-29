@@ -2,6 +2,7 @@
 
 # TinTito
 
+<img src="assets/welcome-phone.png" width="320" alt="The TinTito start screen, with Tito in armour above the connect form">
 <img src="assets/terminal-phone.png" width="320" alt="TinTito connected to the demo kennel, showing Tito the Yorkie knight in truecolor ANSI">
 
 A pocket-sized MUD client: a real ANSI terminal in a PWA, plus a tiny Bun
