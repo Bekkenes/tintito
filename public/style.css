@@ -291,9 +291,10 @@ img { max-width: 100%; }
 }
 .hero {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 168px minmax(0, 1fr);
   align-items: center;
   gap: clamp(20px, 4vw, 46px);
+  max-width: 660px; /* same column as .connect-card */
   margin: 0 auto clamp(28px, 4vw, 44px);
 }
 .mascot-wrap {
@@ -863,6 +864,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
   .hero {
     grid-template-columns: 200px minmax(0, 1fr);
     gap: 26px;
+    max-width: none;
     margin: 0;
     align-items: center;
   }

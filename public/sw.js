@@ -1,5 +1,5 @@
 /* TinTito offline shell. Never touches /ws. */
-const VERSION = 'tintito-v9';
+const VERSION = 'tintito-v10';
 const SHELL = [
   '/',
   '/index.html',
