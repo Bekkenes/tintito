@@ -4,3 +4,4 @@
 - Commands you send now show up in the output
 - Typed text follows the chosen encoding (CP437, Windows-1252)
 - Back on the Privacy page returns to the start screen
+- New app icon and a new portrait of Tito on the start screen
