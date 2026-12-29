@@ -102,8 +102,11 @@ adb('uninstall', PKG);
 if (!adb('install', '-r', APK).includes('Success')) throw new Error('could not install the APK');
 check(await launch(), 'the app starts');
 
+// A freshly booted emulator can be slow to draw the first terminal.
+const started = Date.now();
 await connect(PHONE_LOOPBACK, mud.port);
-check(await until(async () => await status() === 'connected'), 'connects to a MUD');
+const connected = await until(async () => await status() === 'connected', 30000);
+check(connected, `connects to a MUD (${Date.now() - started} ms)`);
 check(await until(tapAllow, 15000), 'asks for the notification permission');
 // Android may hold a service's notification back for ten seconds.
 const shown = await until(notified, 20000);
