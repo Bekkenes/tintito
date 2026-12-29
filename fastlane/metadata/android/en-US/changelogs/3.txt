@@ -1,0 +1,2 @@
+- Block art is drawn without thin lines between the blocks
+- The start screen lines up on foldables and other wide screens

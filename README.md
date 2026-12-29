@@ -149,6 +149,12 @@ background with a quiet notification. It is built for F-Droid: MIT, no
 proprietary dependencies, and store texts and screenshots under
 `fastlane/metadata/android/`.
 
+To install it, download `tintito-<version>.apk` (from 0.2.2 on) from the
+[latest release](https://github.com/Bekkenes/tintito/releases/latest) on your
+phone and open it. The GitHub APK and a future F-Droid version are signed with
+different keys, so switching between them means uninstalling first, which
+clears the app's settings.
+
 GitHub Actions builds the APKs on every push; grab them from the run's
 **tintito-apk** artifact, or from a GitHub release for `v*` tags. Building,
 signing, and the F-Droid submission steps are in `android/README.md`.
