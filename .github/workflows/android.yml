@@ -37,7 +37,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      # Pull request builds never get the key, only main, tags and manual runs.
       - name: Use the release keystore when it is configured
+        if: github.event_name != 'pull_request'
         env:
           KEYSTORE_BASE64: ${{ secrets.TINTITO_KEYSTORE_BASE64 }}
         run: |
@@ -55,6 +57,12 @@ jobs:
           TINTITO_KEY_ALIAS: ${{ secrets.TINTITO_KEY_ALIAS }}
           TINTITO_KEY_PASSWORD: ${{ secrets.TINTITO_KEY_PASSWORD }}
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
+
+      - name: Check the release signature
+        if: env.TINTITO_KEYSTORE != ''
+        run: |
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
 
       - name: Name the APKs
         run: |

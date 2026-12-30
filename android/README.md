@@ -31,7 +31,7 @@ GitHub Actions (`.github/workflows/android.yml`) runs the tests and lint and bui
 
 F-Droid signs the builds it publishes with its own key, so you only need a key of your own to share APKs outside F-Droid (GitHub releases, sending it to friends).
 
-1. Create a key once and keep it safe; losing it means users must uninstall to update:
+1. Create a key once and keep it safe; losing it means users must uninstall to update. Back up the file and its password outside the repo:
 
    ```bash
    keytool -genkeypair -v -keystore tintito-release.jks -alias tintito \
@@ -40,9 +40,9 @@ F-Droid signs the builds it publishes with its own key, so you only need a key o
 
 2. Add these repository secrets under **Settings → Secrets and variables → Actions**:
    - `TINTITO_KEYSTORE_BASE64`: output of `base64 -w0 tintito-release.jks`
-   - `TINTITO_KEYSTORE_PASSWORD`, `TINTITO_KEY_ALIAS` (`tintito`), `TINTITO_KEY_PASSWORD`
+   - `TINTITO_KEYSTORE_PASSWORD`, `TINTITO_KEY_ALIAS` (`tintito`), `TINTITO_KEY_PASSWORD` (the same as the keystore password for keys made as above)
 
-CI then signs the release APK. Locally, set the same names as environment variables, with `TINTITO_KEYSTORE` pointing at the `.jks` file.
+CI then signs the release APK on `main`, on tags and on manual runs, checks the signature, and attaches it to `v*` releases as `tintito-<version>.apk`. Pull request builds stay unsigned. Locally, set the same names as environment variables, with `TINTITO_KEYSTORE` pointing at the `.jks` file.
 
 ## Releasing a new version
 
